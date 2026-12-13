@@ -1,0 +1,2899 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="생활 문제를 발견하고 AI 웹앱을 설계·제작·테스트하는 학생용 AI 프로덕트 랩">
+  <title>AI 프로덕트 랩</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1f4d'/%3E%3Cpath d='M20 15h24v7l-7 11 10 16H17l10-16-7-11z' fill='none' stroke='%2357e5d5' stroke-width='5' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='42' r='5' fill='%23ffb84d'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --navy:#0b1f4d; --navy2:#142c66; --blue:#2f6fff; --cyan:#38d9c8;
+      --purple:#7a3fe0; --orange:#f59e0b; --ink:#16223c; --muted:#566480;
+      --line:#dce5f3; --paper:#f2f6fd; --white:#ffffff;
+      --danger:#e11d48; --success:#10b981; --success-dark:#047857;
+      --shadow:0 12px 32px rgba(15,35,84,.09); --radius:20px;
+      /* Dr.프롬프트 동일 4색 */
+      --p-bg:#eff6ff; --p-bd:#3b82f6; --p-tx:#1e40af;
+      --c-bg:#fefce8; --c-bd:#f59e0b; --c-tx:#92400e;
+      --t-bg:#fef2f2; --t-bd:#ef4444; --t-tx:#991b1b;
+      --f-bg:#ecfdf5; --f-bd:#10b981; --f-tx:#065f46;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;background:var(--paper);color:var(--ink);
+      font-family:"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+      font-size:15.5px;line-height:1.58;word-break:keep-all;overflow-wrap:break-word;
+    }
+    button,input,textarea,select{font:inherit;word-break:keep-all}
+    button{cursor:pointer}
+    button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
+      outline:3px solid rgba(47,111,255,.35);outline-offset:2px;
+    }
+
+    /* ===== LAYOUT SHELL ===== */
+    .app{min-height:100vh;display:grid;grid-template-columns:224px minmax(0,1fr)}
+    .sidebar{
+      position:sticky;top:0;height:100vh;
+      background:linear-gradient(170deg,#0c2254,#071433);
+      color:#fff;padding:18px 14px 16px;
+      display:flex;flex-direction:column;gap:10px;overflow-y:auto;
+    }
+    .sidebar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+    .brand{display:grid;gap:4px}
+    .brand-logo{display:block;width:168px;max-width:100%;height:auto}
+    .brand-tagline{font-size:11.5px;color:#bfd1f5;font-weight:700;letter-spacing:-.02em}
+    .sidebar-close{
+      display:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);
+      color:#fff;width:32px;height:32px;border-radius:10px;font-size:16px;font-weight:900;flex-shrink:0;
+    }
+    .sidebar-backdrop{
+      display:none;position:fixed;inset:0;background:rgba(7,20,51,.55);backdrop-filter:blur(2px);z-index:55;
+    }
+    .sidebar-backdrop.show{display:block}
+
+    .step-nav{display:grid;gap:4px}
+    .step-link{
+      width:100%;border:0;background:transparent;color:#e7efff;text-align:left;
+      padding:7px 9px;border-radius:11px;
+      display:grid;grid-template-columns:24px minmax(0,1fr) 16px;gap:8px;align-items:center;
+      transition:background .15s ease,transform .15s ease;
+    }
+    .step-link:hover{background:rgba(255,255,255,.11);color:#fff}
+    .step-link.active{
+      background:#fff;color:var(--navy);
+      box-shadow:0 6px 18px rgba(0,0,0,.22);
+    }
+    .step-link.locked{color:#93a6ce}
+    .step-link.locked:hover{background:rgba(255,255,255,.06);color:#c6d4f1}
+    .step-num{
+      width:24px;height:24px;border-radius:8px;background:rgba(255,255,255,.12);
+      display:grid;place-items:center;font-size:12px;font-weight:900;flex-shrink:0;
+    }
+    .step-link.active .step-num{background:var(--blue);color:#fff}
+    .step-txt{min-width:0;display:grid;line-height:1.18}
+    .step-txt b{font-size:12.5px;font-weight:850;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .step-txt small{font-size:10.5px;color:#9eb5e4;font-weight:600;margin-top:1px}
+    .step-link.active .step-txt small{color:#4163a8;font-weight:750}
+    .done-dot{font-size:14px;font-weight:900;color:#48f0dc;text-align:center}
+    .step-link.active .done-dot{color:var(--success)}
+
+    .privacy-note{
+      margin-top:auto;padding:9px 10px;border:1px solid rgba(255,255,255,.13);
+      border-radius:12px;color:#b2c3e4;font-size:11px;line-height:1.42;
+    }
+    .company-footer{
+      position:relative;margin-top:6px;padding:13px 10px 10px;
+      border:1.5px solid transparent;border-radius:14px;
+      background:linear-gradient(145deg,#0a1c43,#0e2654) padding-box,linear-gradient(115deg,#4b7bff,#57e5d5 48%,#9b63ff) border-box;
+      display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;
+    }
+    .company-kicker{
+      position:absolute;top:-9px;left:10px;padding:2px 7px;border:1px solid rgba(87,229,213,.55);
+      border-radius:99px;background:#0b1c42;color:#eafffc;font-size:9.5px;font-weight:900;white-space:nowrap;
+    }
+    .company-logo{color:#fff;font-size:18px;font-weight:950;letter-spacing:-.06em;line-height:1;white-space:nowrap}
+    .company-logo span{color:#57e5d5;font-weight:500}
+    .company-copy strong{display:block;color:#f4f8ff;font-size:10px;font-weight:800;line-height:1.35}
+    .company-slogan{
+      grid-column:1/-1;padding-top:6px;border-top:1px solid rgba(255,255,255,.12);
+      color:#dce8ff;font-size:11px;font-weight:700;text-align:center;
+    }
+
+    /* ===== MAIN AREA & STICKY CHROME ===== */
+    .main{min-width:0;display:flex;flex-direction:column}
+    .sticky-chrome{position:sticky;top:0;z-index:25}
+    .topbar{
+      background:rgba(242,246,253,.96);backdrop-filter:blur(12px);
+      border-bottom:1px solid var(--line);
+      padding:9px clamp(14px,3vw,36px);
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+    }
+    .topbar-left{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+    .split-brand{display:none;align-items:center;gap:6px;flex-shrink:0}
+    .split-brand img{height:24px;width:auto;display:block}
+    .menu-toggle-btn{
+      display:none;border:1.5px solid #c7d6ef;background:#fff;color:var(--navy);
+      padding:6px 10px;border-radius:10px;font-weight:850;font-size:12.5px;white-space:nowrap;flex-shrink:0;
+    }
+    .progress-wrap{flex:1;max-width:560px;min-width:0}
+    .progress-label{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:5px;gap:8px}
+    .progress-label strong{color:var(--navy)}
+    .progress{height:8px;background:#dce5f4;border-radius:99px;overflow:hidden}
+    .progress-fill{height:100%;width:10%;background:linear-gradient(90deg,var(--blue),#38d9c8);border-radius:99px;transition:width .35s ease}
+    .top-actions{display:flex;gap:8px;flex-shrink:0}
+    .icon-btn{
+      border:1px solid #d1dceb;background:#fff;color:var(--muted);
+      padding:7px 11px;border-radius:10px;font-weight:750;font-size:12.5px;white-space:nowrap;
+    }
+    .icon-btn:hover{color:var(--danger);border-color:#fda4af;background:#fff1f2}
+
+    /* ===== SPLIT-SCREEN PERSISTENT HORIZONTAL STEP STRIP (<= 839px) ===== */
+    .split-nav{
+      display:none;
+      background:#0e2457;padding:7px 10px;
+      border-bottom:2px solid #264893;
+      box-shadow:0 6px 18px rgba(11,31,77,.16);
+    }
+    .split-nav-grid{
+      display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
+    }
+    .split-pill{
+      border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#e4eeff;
+      border-radius:10px;padding:5px 7px;text-align:left;
+      display:grid;grid-template-columns:20px minmax(0,1fr);gap:6px;align-items:center;
+      transition:all .15s ease;min-width:0;
+    }
+    .split-pill:hover{background:rgba(255,255,255,.18);color:#fff}
+    .split-pill.active{background:#fff;color:var(--navy);border-color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.22)}
+    .split-pill.done:not(.active){background:rgba(16,185,129,.22);border-color:rgba(72,240,220,.45);color:#d8fff8}
+    .split-pill.locked{opacity:.65}
+    .split-pill .sp-num{
+      display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;
+      background:rgba(255,255,255,.16);font-size:10.5px;font-weight:900;flex-shrink:0;
+    }
+    .split-pill.active .sp-num{background:var(--blue);color:#fff}
+    .split-pill.done:not(.active) .sp-num{background:var(--success);color:#fff}
+    .split-pill .sp-txt{min-width:0;display:grid;line-height:1.15}
+    .split-pill .sp-txt b{
+      font-size:10.5px;font-weight:900;letter-spacing:-.03em;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .split-pill .sp-txt small{
+      font-size:9.8px;color:#b8cdf5;font-weight:700;letter-spacing:-.03em;margin-top:1px;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .split-pill.active .sp-txt small{color:#3b5ea6;font-weight:800}
+    .split-pill.done:not(.active) .sp-txt small{color:#b7ffee}
+
+    /* ===== WORKSPACE & COMPACT BEAT GUIDE ===== */
+    .workspace{width:100%;max-width:1020px;margin:0 auto;padding:20px clamp(14px,3vw,36px) 56px}
+
+    .beat-guide{
+      display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;align-items:center;
+      margin:0 0 18px;padding:12px 16px;border-radius:18px;border:2px solid #9be5dd;
+      background:linear-gradient(115deg,#e5faf7,#ecf3ff 70%);
+      box-shadow:0 8px 22px rgba(20,44,102,.07);
+      transition:background .25s ease,border-color .25s ease;
+    }
+    .beat-guide.mode-gemini{
+      border-color:#b794f6;background:linear-gradient(115deg,#f3ecff,#e8f0ff 75%);
+    }
+    .beat-guide.mode-both{
+      border-color:#fbbf24;background:linear-gradient(115deg,#fff7e0,#e9fbf8 75%);
+    }
+    .beat-guide.mode-done{
+      border-color:#34d399;background:linear-gradient(115deg,#e6fff5,#ebf3ff 75%);
+    }
+    .beat-visual{position:relative;width:86px;height:86px;flex-shrink:0}
+    .beat-sprite{
+      width:100%;height:100%;
+      background-image:url('assets/beat-growth-sprite-v1.webp'),url('assets/beat-growth-sprite-v1.png');
+      background-repeat:no-repeat;background-size:500% 200%;background-position:0 0;
+      filter:drop-shadow(0 6px 10px rgba(16,113,135,.18));
+      animation:beatFloat 3.8s ease-in-out infinite;
+    }
+    .beat-sprite.level-up{animation:beatLevelUp .7s ease,beatFloat 3.8s .7s ease-in-out infinite}
+    .beat-level{
+      position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);
+      white-space:nowrap;background:var(--navy);color:#fff;border-radius:99px;
+      padding:2px 8px;font-size:10px;font-weight:900;box-shadow:0 3px 8px rgba(0,0,0,.18);
+    }
+    .beat-copy{min-width:0}
+    .beat-top-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px}
+    .work-badge{
+      display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:4px 10px;
+      background:#2f6fff;color:#fff;font-size:11.5px;font-weight:900;letter-spacing:-.01em;
+    }
+    .work-badge.gemini{background:var(--purple)}
+    .work-badge.both{background:#d97706}
+    .work-badge.done{background:var(--success-dark)}
+    .mission-count-pill{
+      display:inline-flex;align-items:center;border-radius:99px;padding:3px 9px;
+      background:rgba(255,255,255,.85);border:1px solid #cbd9f0;color:var(--navy);
+      font-size:11px;font-weight:850;
+    }
+    .beat-copy h2{font-size:17px;margin:2px 0 2px;line-height:1.3;color:var(--navy)}
+    .beat-copy p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}
+
+    @keyframes beatFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1deg)}}
+    @keyframes beatLevelUp{0%{transform:scale(.84)}45%{transform:scale(1.12);filter:brightness(1.3) drop-shadow(0 0 14px #57e5d5)}100%{transform:scale(1)}}
+    @keyframes beatTalk{from{transform:translateY(1px) scale(.97)}to{transform:translateY(-3px) scale(1.03)}}
+
+    /* ===== STEP PANEL HEADINGS ===== */
+    .step-panel{display:none;animation:slide .22s ease}
+    .step-panel.active{display:block}
+    @keyframes slide{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+    .step-header{margin-bottom:16px}
+    .eyebrow{
+      display:inline-flex;align-items:center;gap:7px;color:var(--blue);
+      font-weight:900;letter-spacing:.05em;font-size:12px;text-transform:uppercase;
+    }
+    .eyebrow:before{content:"";width:20px;height:3px;border-radius:99px;background:var(--blue)}
+    h1{
+      font-size:clamp(23px,3.2vw,34px);line-height:1.2;letter-spacing:-.04em;
+      margin:6px 0 6px;color:var(--navy);
+    }
+    h2{font-size:19px;letter-spacing:-.03em;margin:18px 0 8px;color:var(--navy)}
+    h3{font-size:16px;margin:0 0 8px;color:var(--navy)}
+    p.lead{font-size:15px;color:var(--muted);margin:0 0 14px;line-height:1.55}
+
+    /* ===== STEP 01 HERO & TOPIC CARDS ===== */
+    .hero-compact{
+      background:linear-gradient(130deg,#0c2254,#173a86 68%,#135a8a);
+      border-radius:20px;padding:18px 22px;color:#fff;position:relative;overflow:hidden;
+      margin:0 0 14px;box-shadow:var(--shadow);
+    }
+    .hero-compact:after{
+      content:"";position:absolute;width:190px;height:190px;border:40px solid rgba(87,229,213,.13);
+      border-radius:50%;right:-60px;top:-70px;pointer-events:none;
+    }
+    .mission-chip{
+      display:inline-flex;gap:6px;align-items:center;background:#57e5d5;color:var(--navy);
+      padding:4px 11px;border-radius:99px;font-weight:900;font-size:12px;
+    }
+    .hero-compact h1{color:#fff;font-size:clamp(20px,2.8vw,28px);margin:8px 0 6px}
+    .hero-compact p{color:#d3e2ff;margin:0 0 12px;font-size:14px}
+    .tool-strip{
+      display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;
+      background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);
+      border-radius:14px;padding:10px 12px;
+    }
+    .tool-strip-item{font-size:12.5px;line-height:1.38;color:#eaf2ff}
+    .tool-strip-item b{display:block;font-size:13px;color:#fff;margin-bottom:2px}
+    .tool-strip-arrow{font-size:20px;font-weight:900;color:#57e5d5}
+
+    .grid{display:grid;gap:12px}
+    .grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+    /* Colorful Topic Cards */
+    .topic-card{
+      position:relative;border:2px solid var(--tc-bd,#d7e3f7);
+      background:var(--tc-bg,#fff);border-radius:16px;padding:15px 15px 13px;
+      text-align:left;min-height:110px;color:var(--ink);
+      transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+      display:flex;flex-direction:column;justify-content:flex-start;gap:6px;overflow:hidden;
+    }
+    .topic-card:before{
+      content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--tc-accent,#2f6fff);
+    }
+    .topic-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(20,44,102,.12)}
+    .topic-card.selected{
+      border-color:var(--tc-accent,#2f6fff);
+      box-shadow:0 0 0 3px var(--tc-ring,rgba(47,111,255,.22)),0 10px 22px rgba(20,44,102,.12);
+    }
+    .topic-card.selected:after{
+      content:"✓ 선택됨";position:absolute;bottom:11px;right:12px;
+      background:var(--tc-accent,#2f6fff);color:#fff;font-size:11px;font-weight:900;
+      padding:2px 9px;border-radius:99px;
+    }
+    .topic-card[data-topic="직접 만들기"]{
+      --tc-bg:linear-gradient(135deg,#e6fcf7,#eef4ff);--tc-bd:#5fd7c8;--tc-accent:#0d9488;--tc-ring:rgba(13,148,136,.22);
+      border-style:dashed;
+    }
+    .topic-card[data-topic="직접 만들기"].selected{border-style:solid}
+    .topic-card[data-topic="급식ON"]{--tc-bg:linear-gradient(135deg,#fff4e8,#fffaf4);--tc-bd:#fdba74;--tc-accent:#ea580c;--tc-ring:rgba(234,88,12,.2)}
+    .topic-card[data-topic="준비물 Check"]{--tc-bg:linear-gradient(135deg,#ebf4ff,#f5f9ff);--tc-bd:#93c5fd;--tc-accent:#2563eb;--tc-ring:rgba(37,99,235,.2)}
+    .topic-card[data-topic="Study Timer"]{--tc-bg:linear-gradient(135deg,#f3edff,#faf7ff);--tc-bd:#c4b5fd;--tc-accent:#7c3aed;--tc-ring:rgba(124,58,237,.2)}
+    .topic-card[data-topic="책 Pick"]{--tc-bg:linear-gradient(135deg,#e8fbf1,#f4fdf8);--tc-bd:#86efac;--tc-accent:#059669;--tc-ring:rgba(5,150,105,.2)}
+    .topic-card[data-topic="오늘 뭐 하지?"]{--tc-bg:linear-gradient(135deg,#fef9dc,#fffdf2);--tc-bd:#fcd34d;--tc-accent:#d97706;--tc-ring:rgba(217,119,6,.2)}
+    .topic-head{display:flex;align-items:center;gap:10px}
+    .topic-emoji{
+      width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.95);
+      display:grid;place-items:center;font-size:22px;box-shadow:0 3px 8px rgba(0,0,0,.07);flex-shrink:0;
+    }
+    .topic-card strong{font-size:19px;font-weight:950;letter-spacing:-.035em;line-height:1.18;color:var(--navy)}
+    .topic-card span.desc{font-size:13px;color:#475569;line-height:1.4}
+    .topic-tag{
+      display:inline-block;margin-top:auto;padding-top:2px;font-size:11.5px;font-weight:850;color:var(--tc-accent);
+    }
+
+    /* ===== CARDS & TINTED INPUT BOXES ===== */
+    .card{
+      background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);
+      padding:16px 18px;box-shadow:0 6px 18px rgba(20,44,102,.04);
+    }
+    .card.tint-blue{background:linear-gradient(145deg,#eef5ff,#f8fbff);border-color:#bfd7ff}
+    .card.tint-coral{background:linear-gradient(145deg,#fff2ed,#fff9f6);border-color:#fdccb8}
+    .card.tint-mint{background:linear-gradient(145deg,#e7fbf6,#f4fdfa);border-color:#a5eadc}
+    .card.tint-purple{background:linear-gradient(145deg,#f4eeff,#faf7ff);border-color:#d4bdfd}
+    .card.tint-amber{background:linear-gradient(145deg,#fff9e6,#fffdf5);border-color:#fde08d}
+
+    .step-badge-num{
+      display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;
+      color:#fff;font-size:13px;font-weight:900;margin-right:6px;flex-shrink:0;
+    }
+    .bg-blue{background:#2563eb}.bg-coral{background:#ea580c}.bg-mint{background:#059669}
+    .bg-purple{background:#7c3aed}.bg-amber{background:#d97706}.bg-red{background:#dc2626}
+
+    .field{margin:12px 0}
+    .field:first-child{margin-top:0}
+    .field:last-child{margin-bottom:0}
+    .field label,.field .label{
+      display:flex;align-items:center;flex-wrap:wrap;gap:4px;
+      font-weight:850;margin-bottom:6px;color:var(--navy);font-size:14.5px;
+    }
+    .field-sub{display:block;font-size:12.5px;color:var(--muted);margin:-2px 0 7px;font-weight:500}
+    .help{color:var(--muted);font-size:12.5px;margin-top:5px}
+    .required{color:var(--danger);font-weight:900}
+
+    input[type=text],textarea,select{
+      width:100%;border:1.5px solid #c5d4ea;background:#fff;border-radius:12px;
+      padding:10px 13px;color:var(--ink);font-size:14.5px;transition:border-color .15s,box-shadow .15s;
+    }
+    input[type=text]:focus,textarea:focus,select:focus{
+      border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,111,255,.15);outline:none;
+    }
+    textarea{min-height:76px;resize:vertical}
+    input::placeholder,textarea::placeholder{color:#94a3b8}
+
+    /* Problem Statement Spotlight */
+    .spotlight-box{
+      background:linear-gradient(125deg,#0f265c,#1b3f8d);color:#fff;
+      border-radius:16px;padding:15px 18px;margin-top:12px;
+      box-shadow:0 10px 24px rgba(15,38,92,.16);
+    }
+    .spotlight-label{font-size:11.5px;font-weight:900;color:#67f3e3;letter-spacing:.04em;margin-bottom:6px;display:block}
+    .spotlight-text{font-size:15.5px;font-weight:750;line-height:1.65;color:#eef4ff}
+    .hl-chip{
+      display:inline;padding:2px 7px;border-radius:7px;font-weight:900;
+      box-decoration-break:clone;-webkit-box-decoration-break:clone;
+    }
+    .hl-u{background:#dbeafe;color:#1e3a8a}
+    .hl-p{background:#ffedd5;color:#9a3412}
+    .hl-g{background:#d1fae5;color:#065f46}
+
+    /* Prohibition Chips */
+    .ban-bar{
+      margin-top:12px;padding:12px 15px;border-radius:14px;
+      background:#fff5f5;border:1.5px solid #fecdd3;
+    }
+    .ban-bar strong{display:block;color:#9f1239;font-size:13.5px;margin-bottom:7px}
+    .ban-chips{display:flex;flex-wrap:wrap;gap:6px}
+    .ban-chip{
+      background:#fff;border:1px solid #fda4af;color:#be123c;
+      padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800;
+    }
+
+    /* ===== STEP 02 SAFE AI ===== */
+    .status-pill{
+      display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;
+      font-size:12.5px;font-weight:900;background:#e2ecff;color:#1d4ed8;margin-bottom:10px;
+    }
+    .status-pill.ready{background:#d1fae5;color:#065f46;border:1px solid #6ee7b7}
+    .choice-list{display:grid;gap:8px}
+    .choice{
+      display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);
+      border-radius:13px;padding:11px 13px;background:#fff;cursor:pointer;
+      transition:border-color .15s,background .15s,box-shadow .15s;
+    }
+    .choice:hover{border-color:#93c5fd;background:#f8fbff}
+    .choice:has(input:checked){border-color:var(--blue);background:#edf4ff;box-shadow:0 0 0 2px rgba(47,111,255,.12)}
+    .choice input{margin-top:3px;accent-color:var(--blue);width:18px;height:18px;flex-shrink:0}
+    .choice b{color:var(--navy);font-size:14.5px}
+    .choice small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.4}
+
+    .ethics-box{
+      background:#fff;border:2px dashed #b9cbe6;border-radius:16px;padding:14px 16px;
+      white-space:pre-line;line-height:1.75;font-weight:750;color:var(--navy);font-size:14.5px;
+      transition:all .25s ease;
+    }
+    .ethics-box.shield-on{
+      border:2px solid #10b981;background:linear-gradient(135deg,#ecfdf5,#eff6ff);
+      box-shadow:0 8px 22px rgba(16,185,129,.15);
+    }
+    .speech-panel{
+      display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;
+      margin:14px 0;padding:12px 14px;border:2px solid #5eead4;border-radius:16px;
+      background:linear-gradient(110deg,#e6fcf7,#eef4ff);
+    }
+    .speech-panel[hidden]{display:none}
+    .speech-beat{width:64px;height:64px}
+    .speech-beat .beat-sprite{background-position:25% 0;animation:beatTalk .7s ease-in-out infinite alternate}
+    .speech-copy strong{display:block;color:var(--navy);font-size:14px}
+    .speech-copy span{display:block;color:var(--muted);font-size:12.5px}
+
+    /* ===== STEP 04 FEATURE CARDS + SWATCHES + MINI PREVIEW ===== */
+    .helper-strip{
+      background:#e0ecff;border-left:4px solid var(--blue);border-radius:10px;
+      padding:9px 12px;font-size:13px;font-weight:750;color:#1e3a8a;margin-bottom:10px;
+    }
+    .feat-card{
+      display:flex;gap:10px;align-items:flex-start;border:1.5px solid #d5e2f5;
+      border-radius:13px;padding:10px 12px;background:#fff;cursor:pointer;
+      transition:all .15s ease;position:relative;
+    }
+    .feat-card:hover{border-color:#60a5fa;transform:translateY(-1px)}
+    .feat-card:has(input:checked){
+      border-color:#2563eb;background:#e8f1ff;box-shadow:0 0 0 2px rgba(37,99,235,.15);
+    }
+    .feat-card input{margin-top:4px;accent-color:#2563eb;width:18px;height:18px;flex-shrink:0}
+    .feat-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+    .feat-title-row b{font-size:14.5px;color:var(--navy)}
+    .rec-badge{
+      display:none;background:#fef3c7;color:#b45309;border:1px solid #fcd34d;
+      font-size:10.5px;font-weight:900;padding:1px 7px;border-radius:99px;
+    }
+    .feat-card.recommended .rec-badge{display:inline-block}
+    .feat-desc{display:block;color:#334155;font-size:12.5px;margin-top:2px}
+    .feat-ex{display:inline-block;margin-top:3px;color:#2563eb;font-size:11.5px;font-weight:700;background:#eff6ff;padding:1px 7px;border-radius:6px}
+
+    .swatch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}
+    .swatch-btn{
+      border:1.5px solid #d3dfef;background:#fff;border-radius:12px;padding:8px 10px;
+      display:flex;align-items:center;gap:8px;text-align:left;font-size:12.5px;font-weight:800;color:var(--navy);
+      transition:all .15s ease;
+    }
+    .swatch-btn:hover{border-color:#93c5fd;transform:translateY(-1px)}
+    .swatch-btn.selected{border-color:var(--blue);background:#edf4ff;box-shadow:0 0 0 2px rgba(47,111,255,.18)}
+    .swatch-dots{display:flex;flex-shrink:0}
+    .swatch-dot{width:16px;height:16px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+    .swatch-dot+.swatch-dot{margin-left:-5px}
+
+    .emoji-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+    .emoji-btn{
+      border:1.5px solid #d3dfef;background:#fff;border-radius:11px;height:40px;
+      display:grid;place-items:center;font-size:20px;transition:all .15s ease;
+    }
+    .emoji-btn:hover{transform:scale(1.06);border-color:#93c5fd}
+    .emoji-btn.selected{border-color:var(--blue);background:#e6f0ff;box-shadow:0 0 0 2px rgba(47,111,255,.2)}
+
+    .mini-app-preview{
+      margin-top:12px;border-radius:16px;padding:14px 16px;color:#fff;
+      box-shadow:0 10px 24px rgba(15,35,84,.14);transition:background .25s ease;
+    }
+    .mini-app-top{display:flex;align-items:center;gap:10px}
+    .mini-app-icon{
+      width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.22);
+      display:grid;place-items:center;font-size:22px;flex-shrink:0;
+    }
+    .mini-app-meta strong{display:block;font-size:16px;line-height:1.25}
+    .mini-app-meta span{display:block;font-size:12.5px;opacity:.92;margin-top:2px}
+    .mini-app-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .mini-app-pill{
+      background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.32);
+      padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:800;
+    }
+
+    /* ===== STEP 05 DR.PROMPT 4-COLOR PCTF ===== */
+    .pctf-card{
+      border-radius:16px;padding:14px 15px;border:1.5px solid;border-left-width:6px;
+      box-shadow:0 4px 14px rgba(15,35,84,.04);
+    }
+    .pctf-p{background:var(--p-bg);border-color:var(--p-bd);color:var(--p-tx)}
+    .pctf-c{background:var(--c-bg);border-color:var(--c-bd);color:var(--c-tx)}
+    .pctf-t{background:var(--t-bg);border-color:var(--t-bd);color:var(--t-tx)}
+    .pctf-f{background:var(--f-bg);border-color:var(--f-bd);color:var(--f-tx)}
+    .pctf-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+    .pctf-badge{
+      width:28px;height:28px;border-radius:9px;color:#fff;font-weight:950;font-size:15px;
+      display:grid;place-items:center;flex-shrink:0;
+    }
+    .pctf-p .pctf-badge{background:var(--p-bd)}
+    .pctf-c .pctf-badge{background:var(--c-bd)}
+    .pctf-t .pctf-badge{background:var(--t-bd)}
+    .pctf-f .pctf-badge{background:var(--f-bd)}
+    .pctf-head h3{margin:0;font-size:15px;color:inherit}
+    .pctf-head span{font-size:12px;opacity:.85;font-weight:700;margin-left:auto}
+    .mini-output{
+      background:rgba(255,255,255,.92);border:1px dashed rgba(30,41,59,.22);
+      border-radius:11px;padding:10px 12px;color:var(--ink);font-weight:650;
+      font-size:13.5px;line-height:1.55;white-space:pre-line;min-height:54px;
+    }
+
+    /* ===== PROMPT OUTPUT & CHECK GATE ===== */
+    .output{
+      white-space:pre-wrap;background:#0e2049;color:#eaf0ff;border-radius:15px;
+      padding:15px 16px;min-height:110px;font-family:"D2Coding","Consolas",monospace;
+      font-size:13.5px;line-height:1.65;border:1px solid #263e74;
+    }
+    .output.empty{color:#8fa2c9}
+    .gate-box{
+      margin-top:14px;padding:14px 16px;border-radius:16px;
+      background:linear-gradient(135deg,#fffbeb,#eef4ff);
+      border:2px solid #f59e0b;transition:all .2s ease;
+    }
+    .gate-box.done{
+      background:linear-gradient(135deg,#ecfdf5,#eff6ff);border-color:#10b981;
+    }
+    .gate-head{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      margin-bottom:9px;font-size:13.5px;font-weight:900;color:#92400e;
+    }
+    .gate-box.done .gate-head{color:#065f46}
+
+    /* ===== STEP 06 BUILD FLOW ===== */
+    .build-flow{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);gap:10px;align-items:stretch}
+    .flow-arrow{display:grid;place-items:center;color:var(--purple);font-size:26px;font-weight:950}
+    .build-step-card{
+      border-radius:18px;padding:16px;border:2px solid;display:flex;flex-direction:column;gap:8px;
+    }
+    .build-step-card.step-copy{background:linear-gradient(145deg,#eef5ff,#e8fbf8);border-color:#60a5fa}
+    .build-step-card.step-canvas{background:linear-gradient(145deg,#f3ebff,#fdf2ff);border-color:#9333ea}
+    .step-pill-tag{
+      display:inline-block;width:fit-content;padding:3px 9px;border-radius:99px;
+      font-size:11.5px;font-weight:900;color:#fff;
+    }
+    .step-copy .step-pill-tag{background:#2563eb}
+    .step-canvas .step-pill-tag{background:#7c3aed}
+    .canvas-emphasis{
+      display:inline;font-weight:900;color:#581c87;padding:1px 5px;border-radius:5px;
+      background:#f5d0fe;
+    }
+    .wait-tip{
+      margin:12px 0;padding:10px 14px;border-radius:12px;
+      background:#fff7ed;border:1.5px solid #fdba74;color:#9a3412;
+      font-size:13px;font-weight:750;display:flex;align-items:center;gap:8px;
+    }
+    .help-panel{
+      margin:10px 0;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:0 14px;
+    }
+    .help-panel summary{cursor:pointer;padding:11px 0;font-weight:850;color:var(--navy);font-size:14px}
+    .help-panel ol{margin:0 0 12px;padding-left:20px;color:var(--muted);font-size:13.5px}
+
+    /* ===== STEP 07 FUSE TEST (DYNAMIC COLORS + TRAFFIC LIGHT) ===== */
+    .fuse-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+    .fuse-card{
+      border:2px solid var(--fc-bd,#d6e2f5);border-radius:16px;padding:14px;
+      background:var(--fc-bg,#fff);transition:all .2s ease;
+    }
+    .fuse-card[data-fuse="F"]{--fc-bg:linear-gradient(145deg,#eef5ff,#f8fbff);--fc-bd:#93c5fd;--fc-icon:#2563eb}
+    .fuse-card[data-fuse="U"]{--fc-bg:linear-gradient(145deg,#f4eeff,#fbf8ff);--fc-bd:#c4b5fd;--fc-icon:#7c3aed}
+    .fuse-card[data-fuse="S"]{--fc-bg:linear-gradient(145deg,#e6fbf7,#f5fefc);--fc-bd:#6ee7b7;--fc-icon:#0d9488}
+    .fuse-card[data-fuse="E"]{--fc-bg:linear-gradient(145deg,#fff7e6,#fffcf5);--fc-bd:#fcd34d;--fc-icon:#d97706}
+    .fuse-card.rated-good{border-color:#10b981;box-shadow:0 4px 14px rgba(16,185,129,.12)}
+    .fuse-card.rated-warn{border-color:#f59e0b;box-shadow:0 4px 14px rgba(245,158,11,.15)}
+    .fuse-card.rated-bad{border-color:#e11d48;box-shadow:0 4px 14px rgba(225,29,72,.15)}
+    .fuse-card.required-missing{border-color:var(--danger);box-shadow:0 0 0 3px rgba(225,29,72,.18)}
+
+    .fuse-top{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+    .fuse-letter{
+      width:34px;height:34px;border-radius:10px;background:var(--fc-icon,var(--navy));
+      color:#fff;display:grid;place-items:center;font-weight:950;font-size:18px;flex-shrink:0;
+    }
+    .fuse-top h3{margin:0;font-size:15px}
+    .fuse-card p{margin:0 0 10px;font-size:13px;color:#334155;line-height:1.42}
+    .rating{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+    .rate-btn{
+      border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;
+      padding:7px 4px;font-size:12px;font-weight:850;white-space:nowrap;transition:all .15s ease;
+    }
+    .rate-btn:hover{border-color:#94a3b8;background:#f8fafc}
+    .rate-btn[data-value="좋아요"].selected{background:#10b981;color:#fff;border-color:#059669}
+    .rate-btn[data-value="조금 아쉬워요"].selected{background:#f59e0b;color:#fff;border-color:#d97706}
+    .rate-btn[data-value="고쳐야 해요"].selected{background:#e11d48;color:#fff;border-color:#be123c}
+
+    .focus-area-box{
+      margin-top:14px;padding:16px 18px;border-radius:18px;
+      background:linear-gradient(135deg,#fff8eb,#eef5ff);border:2px solid #fbbf24;
+    }
+    .area-tag-row{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 12px}
+    .area-tag{
+      border:1.5px solid #cbd5e1;background:#fff;color:var(--navy);
+      padding:7px 12px;border-radius:99px;font-size:13px;font-weight:850;transition:all .15s;
+    }
+    .area-tag:hover{border-color:#f59e0b}
+    .area-tag.selected{background:#0f265c;color:#fff;border-color:#0f265c;box-shadow:0 4px 12px rgba(15,38,92,.2)}
+    .area-tag.needs-fix:not(.selected){border-color:#fb7185;background:#fff1f2;color:#be123c}
+
+    /* ===== STEP 08 FIX ===== */
+    .why-banner{
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px;
+    }
+    .why-bad{background:#fff1f2;border:1.5px solid #fda4af;border-radius:13px;padding:10px 12px;font-size:13px;color:#9f1239}
+    .why-good{background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:13px;padding:10px 12px;font-size:13px;color:#065f46}
+    .why-bad b,.why-good b{display:block;font-size:13.5px;margin-bottom:2px}
+    .linked-problem-box{
+      background:rgba(255,255,255,.92);border:1.5px dashed #f59e0b;border-radius:12px;
+      padding:11px 13px;font-size:14px;font-weight:700;color:var(--navy);min-height:76px;line-height:1.55;
+    }
+    .danger-warning{
+      margin:14px 0;padding:14px 16px;border-radius:15px;
+      background:linear-gradient(125deg,#fff1f2,#fff7ed);border:2px solid #f43f5e;
+      color:#881337;display:flex;gap:11px;align-items:flex-start;
+      box-shadow:0 6px 18px rgba(244,63,94,.1);
+    }
+    .danger-warning .dw-icon{font-size:22px;line-height:1.1;flex-shrink:0}
+    .danger-warning strong{display:block;font-size:15px;color:#be123c;margin-bottom:2px}
+    .danger-warning span{font-size:13.5px;font-weight:650;line-height:1.45}
+
+    /* ===== STEP 09 LAB NOTE ===== */
+    .part-kicker{
+      display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;
+      font-size:11.5px;font-weight:900;margin-bottom:8px;
+    }
+    .pk-blue{background:#dbeafe;color:#1d4ed8}
+    .pk-mint{background:#d1fae5;color:#047857}
+    .pk-purple{background:#ede9fe;color:#6d28d9}
+
+    .job-card{
+      width:100%;text-align:left;border:2px solid var(--line);border-radius:16px;
+      padding:14px;background:#fff;cursor:pointer;transition:all .16s ease;
+      display:flex;flex-direction:column;gap:5px;position:relative;
+    }
+    .job-card:hover{border-color:#93c5fd;transform:translateY(-2px);box-shadow:0 8px 20px rgba(20,44,102,.08)}
+    .job-card.selected{
+      border-color:var(--blue);background:linear-gradient(145deg,#ebf3ff,#f5f9ff);
+      box-shadow:0 0 0 3px rgba(47,111,255,.16);
+    }
+    .job-card.selected:after{
+      content:"✓ 선택";position:absolute;top:10px;right:10px;
+      background:var(--blue);color:#fff;font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:99px;
+    }
+    .job-card b{font-size:15.5px;color:var(--navy)}
+    .job-card p{font-size:12.5px;color:#475569;margin:0;line-height:1.42}
+    .job-role-tag{
+      margin-top:auto;padding-top:4px;font-size:11.5px;font-weight:800;color:#2563eb;
+    }
+
+    .summary-sheet{
+      display:grid;gap:9px;background:linear-gradient(135deg,#ebf3ff,#e7fbf7);
+      border:1.5px solid #b9d7ef;border-radius:18px;padding:14px;
+    }
+    .summary-section{
+      padding:11px 13px;border:1px solid rgba(180,205,229,.8);border-radius:12px;background:rgba(255,255,255,.92);
+      font-size:14px;line-height:1.55;
+    }
+    .summary-section b{color:var(--blue);display:block;font-size:13px;margin-bottom:3px}
+    .job-detail{color:#475569;font-size:13px;margin-top:3px}
+
+    /* ===== STEP 10 SAVE CENTER (ABOVE CERTIFICATE) & CERTIFICATE ===== */
+    .certificate-form{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:18px}
+    .certificate-wrap{display:none;margin-top:18px}
+    .certificate-wrap.show{display:block}
+
+    .save-center{
+      border-radius:20px;padding:18px;margin-bottom:20px;
+      background:linear-gradient(145deg,#0c2254,#15357a);color:#fff;
+      box-shadow:0 16px 38px rgba(12,34,84,.24);border:2px solid #57e5d5;
+    }
+    .save-center.all-saved{
+      background:linear-gradient(145deg,#064e3b,#0f5132);border-color:#34d399;
+    }
+    .sc-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+    .sc-head h2{margin:0;color:#fff;font-size:19px}
+    .sc-head p{margin:3px 0 0;color:#cfe2ff;font-size:13px}
+    .sc-counter{
+      background:#57e5d5;color:var(--navy);font-weight:950;font-size:13.5px;
+      padding:6px 13px;border-radius:99px;white-space:nowrap;
+    }
+    .save-center.all-saved .sc-counter{background:#a7f3d0;color:#064e3b}
+
+    .sc-zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .sc-zone{border-radius:16px;padding:14px;color:var(--ink)}
+    .sc-zone-lab{background:#eef5ff;border:2px solid #60a5fa}
+    .sc-zone-gemini{background:#f5eeff;border:2px solid #a855f7}
+    .sc-zone-tag{
+      display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;
+      font-size:11.5px;font-weight:900;color:#fff;margin-bottom:8px;
+    }
+    .sc-zone-lab .sc-zone-tag{background:#2563eb}
+    .sc-zone-gemini .sc-zone-tag{background:#7c3aed}
+    .sc-zone h3{font-size:15px;margin:0 0 8px}
+    .sc-btn-stack{display:grid;gap:8px}
+    .sc-dl-btn{
+      width:100%;border:0;border-radius:12px;padding:12px 14px;font-weight:900;font-size:14px;
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      transition:transform .15s,background .2s;
+    }
+    .sc-dl-btn:hover{transform:translateY(-1px)}
+    .sc-dl-btn.pdf-btn{background:#2563eb;color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.28)}
+    .sc-dl-btn.png-btn{background:#0d9488;color:#fff;box-shadow:0 6px 16px rgba(13,148,136,.28)}
+    .sc-dl-btn.saved{background:#10b981!important;color:#fff!important}
+
+    .filename-box{
+      background:#fff;border:1.5px dashed #a855f7;border-radius:11px;padding:8px 10px;
+      display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;
+    }
+    .filename-code{
+      font-family:"D2Coding","Consolas",monospace;font-size:12px;font-weight:800;
+      color:#581c87;white-space:nowrap;overflow-x:auto;flex:1 1 160px;min-width:0;
+    }
+    #copyHtmlFilename{white-space:nowrap;flex-shrink:0}
+    .sc-mini-steps{margin:0 0 9px;padding-left:18px;font-size:12.5px;color:#4c1d95;line-height:1.45;font-weight:650}
+    .html-done-check{
+      display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #c084fc;
+      border-radius:10px;padding:8px 10px;cursor:pointer;font-size:13px;font-weight:850;color:#581c87;
+    }
+    .html-done-check:has(input:checked){background:#d1fae5;border-color:#10b981;color:#065f46}
+    .html-done-check input{width:17px;height:17px;accent-color:#10b981}
+
+    .sc-padlet-bar{
+      margin-top:12px;padding:10px 13px;border-radius:12px;
+      background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);
+      font-size:12.5px;color:#eaf4ff;font-weight:700;line-height:1.45;
+    }
+
+    /* Certificate Preview */
+    .certificate{
+      position:relative;
+      background:linear-gradient(145deg,#fbfdff 0%,#f3f7ff 52%,#effdfa 100%) padding-box,linear-gradient(110deg,var(--blue),#70a9ff 45%,#57e5d5) border-box;
+      border:8px solid transparent;border-radius:26px;box-shadow:0 18px 46px rgba(20,44,102,.14);
+      padding:44px clamp(20px,5vw,60px) 52px;min-height:560px;text-align:center;overflow:hidden;
+    }
+    .certificate:before{content:"";position:absolute;inset:12px;border:2px solid rgba(62,133,240,.26);border-radius:16px;pointer-events:none}
+    .certificate:after{content:"";position:absolute;width:360px;height:360px;border-radius:50%;right:-180px;bottom:-190px;background:radial-gradient(circle,rgba(87,229,213,.24),rgba(47,111,255,0) 67%);pointer-events:none}
+    .certificate>*{position:relative;z-index:1}
+    .cert-title{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:2px 0 6px}
+    .cert-title-logo{display:block;width:min(310px,58vw);height:auto}
+    .cert-title-text{font-family:Georgia,"Noto Serif KR",serif;font-size:clamp(28px,4vw,44px);color:var(--navy);letter-spacing:-.04em;white-space:nowrap}
+    .cert-en{color:#6681ad;font-size:12px;letter-spacing:.14em}
+    .cert-recipient{
+      margin:32px auto 22px;font-family:Georgia,"Noto Serif KR",serif;
+      font-size:clamp(19px,2.8vw,28px);font-weight:800;
+      border-bottom:2px solid #75b8df;padding:0 10px 10px;max-width:580px;
+    }
+    .cert-body{max-width:680px;margin:0 auto;font-size:16px;line-height:1.75;color:#3f4d68}
+    .cert-body span{display:block}
+    .cert-body .cert-final-line{margin-top:6px;font-weight:800;color:var(--navy)}
+    .cert-project{
+      display:inline-block;margin:22px 0 14px;background:linear-gradient(100deg,#e4edff,#dffbf7);
+      border:1px solid #b9dce9;border-radius:99px;padding:8px 16px;color:#214979;font-weight:800;max-width:92%;
+    }
+    .cert-date{margin-top:20px;color:#566987;font-size:15px}
+    .cert-footer{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:16px;font-weight:900;color:var(--navy);font-size:18px}
+    .cert-seal{
+      width:62px;height:62px;border:3px double var(--blue);border-radius:50%;
+      display:grid;place-items:center;color:#167f87;background:rgba(255,255,255,.78);
+      font-size:10.5px;line-height:1.1;transform:rotate(-8deg);
+    }
+    .cert-beat{position:absolute;right:14px;bottom:10px;width:128px;height:128px}
+    .cert-beat .beat-sprite{background-position:100% 100%;animation:beatFloat 4s ease-in-out infinite}
+    .certificate.reading .cert-beat .beat-sprite{animation:beatTalk .65s ease-in-out infinite alternate;filter:drop-shadow(0 0 16px rgba(87,229,213,.75))}
+    .cert-audio-bar{
+      display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;
+      padding:12px 15px;border:1.5px solid #b9efe8;border-radius:14px;
+      background:linear-gradient(100deg,#eef4ff,#e8fbf8);
+    }
+    .cert-audio-bar span{color:var(--muted);font-size:13.5px}
+
+    /* ===== BUTTONS, CALLOUTS, DIALOG & TOAST ===== */
+    .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .btn{
+      border:0;border-radius:12px;padding:10px 16px;font-weight:850;font-size:14px;
+      display:inline-flex;align-items:center;justify-content:center;gap:7px;
+      text-decoration:none;transition:transform .12s ease,background .18s ease,box-shadow .18s ease;
+    }
+    .btn:hover:not(:disabled){transform:translateY(-1px)}
+    .btn.primary{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(47,111,255,.24)}
+    .btn.purple{background:var(--purple);color:#fff;box-shadow:0 6px 16px rgba(122,63,224,.24)}
+    .btn.secondary{background:var(--navy);color:#fff}
+    .btn.ghost{background:#fff;color:var(--ink);border:1.5px solid #cfdbe9}
+    .btn.cyan{background:#38d9c8;color:var(--navy)}
+    .btn.sm{padding:6px 11px;font-size:12.5px;border-radius:9px}
+    .btn.copied{background:var(--success)!important;color:#fff!important;box-shadow:0 6px 16px rgba(16,185,129,.28)!important}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+
+    .panel-nav{
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      margin-top:24px;padding-top:16px;border-top:1.5px solid var(--line);
+    }
+    .callout{
+      display:flex;gap:10px;align-items:flex-start;background:#edf3ff;
+      border-left:4px solid var(--blue);padding:12px 14px;border-radius:8px 14px 14px 8px;
+      margin:12px 0;font-size:13.5px;
+    }
+    .callout.warning{background:#fff6e5;border-color:var(--orange)}
+    .callout strong{display:block;color:var(--navy);margin-bottom:2px}
+
+    dialog{
+      border:0;border-radius:20px;padding:0;max-width:520px;width:calc(100% - 28px);
+      box-shadow:0 24px 64px rgba(7,21,51,.35);color:var(--ink);
+    }
+    dialog::backdrop{background:rgba(7,21,51,.58);backdrop-filter:blur(3px)}
+    .mission-dialog{padding:22px}
+    .mission-dialog h2{margin:0 0 6px}
+    .mission-dialog p{color:var(--muted);margin:0;font-size:14px}
+    .mission-list{display:grid;gap:7px;margin:14px 0}
+    .mission-item{
+      border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:#f7faff;
+      display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;
+    }
+    .mission-item b{color:var(--blue)}
+    .toast{
+      position:fixed;right:20px;bottom:20px;background:var(--navy);color:#fff;
+      padding:11px 16px;border-radius:12px;box-shadow:0 12px 30px rgba(11,31,77,.28);
+      transform:translateY(100px);opacity:0;transition:.24s ease;z-index:80;font-size:13.5px;font-weight:750;
+      max-width:calc(100vw - 40px);
+    }
+    .toast.show{transform:none;opacity:1}
+
+    /* ===== RESPONSIVE TIERS (SPLIT-SCREEN FIRST!) ===== */
+    /* Tier 1.5: Compact Sidebar for 840px~1059px (e.g. 1920px 50% split = 960px) */
+    @media(max-width:1059px){
+      .app{grid-template-columns:198px minmax(0,1fr)}
+      .sidebar{padding:14px 10px 12px}
+      .brand-logo{width:146px}
+      .step-link{padding:6px 7px;gap:6px}
+      .step-txt b{font-size:12px}
+    }
+
+    /* Tier 2: Split-Screen Mode (<= 839px: 1366px split=683px, 125% DPI split=768px, 150% DPI split=640px) */
+    @media(max-width:839px){
+      .app{display:block}
+      .sidebar{display:none}
+      .sidebar.mobile-open{
+        display:flex;position:fixed;inset:0 auto 0 0;width:min(82vw,280px);
+        z-index:65;box-shadow:20px 0 45px rgba(0,0,0,.35);
+      }
+      .sidebar.mobile-open .sidebar-close{display:grid;place-items:center}
+      .split-brand{display:flex}
+      .menu-toggle-btn{display:inline-flex;align-items:center;gap:4px}
+      .split-nav{display:block}
+      .workspace{padding:16px 14px 48px}
+      .grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .sc-zones{grid-template-columns:1fr}
+      .build-flow{grid-template-columns:1fr}
+      .flow-arrow{transform:rotate(90deg);height:24px}
+    }
+
+    /* Narrow Split-Screen & Mobile (<= 600px) */
+    @media(max-width:600px){
+      .grid.two,.fuse-grid,.why-banner{grid-template-columns:1fr}
+      .tool-strip{grid-template-columns:1fr;gap:6px}
+      .tool-strip-arrow{display:none}
+      .beat-guide{grid-template-columns:70px minmax(0,1fr);gap:11px;padding:10px 12px}
+      .beat-visual{width:70px;height:70px}
+      .beat-copy h2{font-size:15.5px}
+      .beat-copy p{font-size:12.5px}
+      .emoji-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .certificate{min-height:520px;padding:30px 16px 132px}
+      .cert-body{font-size:14.5px}
+      .cert-beat{width:104px;height:104px;right:50%;transform:translateX(50%)}
+      .panel-nav{position:sticky;bottom:0;background:rgba(242,246,253,.96);padding:10px 0;z-index:15}
+      .panel-nav .btn{flex:1}
+    }
+
+    /* Extra Narrow / Phone (<= 519px): single-row scrollable ribbon */
+    @media(max-width:519px){
+      .split-nav-grid{
+        display:flex;overflow-x:auto;gap:6px;padding-bottom:2px;
+        scrollbar-width:none;
+      }
+      .split-nav-grid::-webkit-scrollbar{display:none}
+      .split-pill{flex:0 0 auto;min-width:112px;padding:5px 8px}
+      .grid.three{grid-template-columns:1fr}
+      .speech-panel{grid-template-columns:54px 1fr}
+      .speech-beat{width:54px;height:54px}
+      .speech-panel .btn{grid-column:1/-1}
+    }
+
+    @media(prefers-reduced-motion:reduce){
+      *{scroll-behavior:auto!important}
+      .beat-sprite,.beat-sprite.level-up{animation:none!important}
+      .step-panel{animation:none}
+    }
+    @media print{
+      .sidebar,.split-nav,.topbar,.panel-nav,.btn-row,.callout,.toast,.save-center{display:none!important}
+      .app{display:block}.workspace{padding:0;max-width:none}
+      .step-panel{display:none!important}#step-9{display:block!important}
+      body{background:#fff}
+    }
+  </style>
+</head>
+<body>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="AI 프로덕트 랩 전체 메뉴">
+    <div class="sidebar-head">
+      <div class="brand">
+        <img class="brand-logo" src="assets/ai-product-lab-logo-light.png" alt="AI 프로덕트 랩">
+        <span class="brand-tagline">생각을 제품으로 만드는 실험실</span>
+      </div>
+      <button type="button" class="sidebar-close" id="sidebarClose" aria-label="메뉴 닫기">✕</button>
+    </div>
+    <nav class="step-nav" aria-label="AI 프로덕트 랩 10단계">
+      <button class="step-link active" data-step="1"><span class="step-num">1</span><span class="step-txt"><b>LAB START</b><small>주제 정하기</small></span><span class="done-dot"></span></button>
+      <button class="step-link" data-step="2"><span class="step-num">2</span><span class="step-txt"><b>SAFE AI</b><small>안전 약속</small></span><span class="done-dot"></span></button>
+      <button class="step-link" data-step="3"><span class="step-num">3</span><span class="step-txt"><b>FIND</b><small>문제 정의</small></span><span class="done-dot"></span></button>
+      <button class="step-link" data-step="4"><span class="step-num">4</span><span class="step-txt"><b>DESIGN</b><small>기능·디자인</small></span><span class="done-dot"></span></button>
+      <button class="step-link" data-step="5"><span class="step-num">5</span><span class="step-txt"><b>PROMPT</b><small>P-C-T-F 요청</small></span><span class="done-dot"></span></button>
+      <button class="step-link" data-step="6"><span class="step-num">6</span><span class="step-txt"><b>BUILD</b><small>웹앱 제작</small></span><span class="done-dot"></span></button>
+      <button class="step-link" data-step="7"><span class="step-num">7</span><span class="step-txt"><b>FUSE TEST</b><small>제품 검사</small></span><span class="done-dot"></span></button>
+      <button class="step-link" data-step="8"><span class="step-num">8</span><span class="step-txt"><b>FIX</b><small>수정·재검사</small></span><span class="done-dot"></span></button>
+      <button class="step-link" data-step="9"><span class="step-num">9</span><span class="step-txt"><b>LAB NOTE</b><small>배움 기록</small></span><span class="done-dot"></span></button>
+      <button class="step-link" data-step="10"><span class="step-num">🔒</span><span class="step-txt"><b>CERTIFICATE</b><small>수료·저장</small></span><span class="done-dot"></span></button>
+    </nav>
+    <div class="privacy-note">🔒 이름·학번·연락처를 입력하지 않습니다. 기록은 현재 브라우저에 자동 저장되며, 공용 PC에서는 수업 후 ‘처음부터’로 삭제하세요.</div>
+    <footer class="company-footer" aria-label="제작사 정보">
+      <div class="company-kicker">AI 프로덕트 랩 제작</div>
+      <div class="company-logo">해봄<span>EDU</span></div>
+      <div class="company-copy"><strong>AI·SW 교육콘텐츠 개발·운영</strong></div>
+      <div class="company-slogan">배움의 즐거움을 만드는 해봄에듀</div>
+    </footer>
+  </aside>
+
+  <main class="main">
+    <div class="sticky-chrome">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-toggle-btn" id="mobileSteps" aria-label="전체 단계 메뉴 열기">☰ 메뉴</button>
+          <div class="split-brand"><img src="assets/ai-product-lab-logo-dark.png" alt="AI 프로덕트 랩"></div>
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span><strong id="progressText">1 / 10 단계</strong> · <span id="progressStepName">주제 정하기</span></span>
+              <span id="saveState">자동 저장됨</span>
+            </div>
+            <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+          </div>
+        </div>
+        <div class="top-actions"><button class="icon-btn" id="resetTop" type="button">처음부터</button></div>
+      </header>
+
+      <!-- 반화면·태블릿·모바일에서 항상 보이는 10단계 연동 메뉴 바 (왼쪽 사이드바와 동일 문구, 줄바꿈 방지) -->
+      <nav class="split-nav" id="splitNav" aria-label="빠른 단계 이동">
+        <div class="split-nav-grid">
+          <button type="button" class="split-pill active" data-step="1"><span class="sp-num">1</span><span class="sp-txt"><b>LAB START</b><small>주제 정하기</small></span></button>
+          <button type="button" class="split-pill" data-step="2"><span class="sp-num">2</span><span class="sp-txt"><b>SAFE AI</b><small>안전 약속</small></span></button>
+          <button type="button" class="split-pill" data-step="3"><span class="sp-num">3</span><span class="sp-txt"><b>FIND</b><small>문제 정의</small></span></button>
+          <button type="button" class="split-pill" data-step="4"><span class="sp-num">4</span><span class="sp-txt"><b>DESIGN</b><small>기능·디자인</small></span></button>
+          <button type="button" class="split-pill" data-step="5"><span class="sp-num">5</span><span class="sp-txt"><b>PROMPT</b><small>P-C-T-F 요청</small></span></button>
+          <button type="button" class="split-pill" data-step="6"><span class="sp-num">6</span><span class="sp-txt"><b>BUILD</b><small>웹앱 제작</small></span></button>
+          <button type="button" class="split-pill" data-step="7"><span class="sp-num">7</span><span class="sp-txt"><b>FUSE TEST</b><small>제품 검사</small></span></button>
+          <button type="button" class="split-pill" data-step="8"><span class="sp-num">8</span><span class="sp-txt"><b>FIX</b><small>수정·재검사</small></span></button>
+          <button type="button" class="split-pill" data-step="9"><span class="sp-num">9</span><span class="sp-txt"><b>LAB NOTE</b><small>배움 기록</small></span></button>
+          <button type="button" class="split-pill locked" data-step="10"><span class="sp-num">🔒</span><span class="sp-txt"><b>CERTIFICATE</b><small>수료·저장</small></span></button>
+        </div>
+      </nav>
+    </div>
+
+    <div class="workspace">
+      <aside class="beat-guide" id="beatGuide" aria-live="polite">
+        <div class="beat-visual">
+          <div class="beat-sprite" id="beatSprite" aria-hidden="true"></div>
+          <span class="beat-level" id="beatLevel">STEP 01 비트</span>
+        </div>
+        <div class="beat-copy">
+          <div class="beat-top-row">
+            <span class="work-badge" id="workBadge">🔵 왼쪽 대시보드에서 활동</span>
+            <span class="mission-count-pill" id="missionCountPill">완료 미션 0 / 9</span>
+          </div>
+          <h2 id="beatTitle">안녕! 나는 AI 파트너 비트야.</h2>
+          <p id="beatMessage">첫 번째 미션을 완성하면 나도 함께 성장해. 생활 속 작은 불편부터 찾아보자!</p>
+        </div>
+      </aside>
+
+      <!-- ================= STEP 01 ================= -->
+      <section class="step-panel active" id="step-1">
+        <div class="eyebrow">STEP 01 · LAB START</div>
+        <div class="hero-compact">
+          <span class="mission-chip">오늘의 역할 · AI 프로덕트 메이커</span>
+          <h1>생활 속 작은 불편을 해결하는 나만의 AI 웹앱 만들기!</h1>
+          <p>문제를 발견하고, AI와 협업해 웹앱을 설계·제작·테스트·업그레이드까지 경험합니다.</p>
+          <div class="tool-strip" aria-label="좌우 두 화면 사용 안내">
+            <div class="tool-strip-item"><b>🔵 왼쪽 · AI 프로덕트 랩 (지금 화면)</b>문제 정의, 설계, 프롬프트와 테스트·배움을 기록해요.</div>
+            <div class="tool-strip-arrow" aria-hidden="true">↔</div>
+            <div class="tool-strip-item"><b>🟣 오른쪽 · Gemini Canvas</b>프롬프트를 붙여넣어 실제 웹앱을 만들고 수정해요.</div>
+          </div>
+        </div>
+
+        <h2>어떤 제품에서 시작할까요?</h2>
+        <p class="lead">예시를 고른 뒤 내 생각에 맞게 바꾸거나, <strong>첫 번째 카드(직접 만들기)</strong>에서 내가 발견한 문제로 바로 시작할 수 있습니다.</p>
+
+        <div class="grid three" id="topicGrid">
+          <button type="button" class="topic-card" data-topic="직접 만들기" data-user="" data-problem="" data-goal="">
+            <div class="topic-head"><div class="topic-emoji">✨</div><strong>직접 만들기</strong></div>
+            <span class="desc">내가 발견한 생활 속 불편에서 바로 시작</span>
+            <span class="topic-tag">나만의 자유 주제</span>
+          </button>
+          <button type="button" class="topic-card" data-topic="급식ON" data-user="우리 학교 학생" data-problem="날짜별 급식 메뉴를 빠르게 확인하기 어렵다" data-goal="이번 주 급식 메뉴를 쉽고 재미있게 확인한다">
+            <div class="topic-head"><div class="topic-emoji">🍱</div><strong>급식ON</strong></div>
+            <span class="desc">날짜별 급식 메뉴를 한눈에 확인</span>
+            <span class="topic-tag">강사 시범 예시</span>
+          </button>
+          <button type="button" class="topic-card" data-topic="준비물 Check" data-user="수업 준비를 하는 학생" data-problem="과목별 준비물을 자주 잊는다" data-goal="오늘 필요한 준비물을 한눈에 확인한다">
+            <div class="topic-head"><div class="topic-emoji">🎒</div><strong>준비물 Check</strong></div>
+            <span class="desc">과목별 준비물·수행평가 체크</span>
+            <span class="topic-tag">학교생활 도우미</span>
+          </button>
+          <button type="button" class="topic-card" data-topic="Study Timer" data-user="집중해서 공부하고 싶은 학생" data-problem="공부 시간과 휴식 시간을 계획하기 어렵다" data-goal="공부와 휴식 시간을 간단히 관리한다">
+            <div class="topic-head"><div class="topic-emoji">⏱️</div><strong>Study Timer</strong></div>
+            <span class="desc">집중 공부·휴식 시간 타이머</span>
+            <span class="topic-tag">시간 관리</span>
+          </button>
+          <button type="button" class="topic-card" data-topic="책 Pick" data-user="읽을 책을 고르는 학생" data-problem="관심 있는 책을 쉽게 고르기 어렵다" data-goal="관심 분야에 맞는 책 후보를 재미있게 살펴본다">
+            <div class="topic-head"><div class="topic-emoji">📚</div><strong>책 Pick</strong></div>
+            <span class="desc">관심 분야별 읽을 책 추천</span>
+            <span class="topic-tag">독서 추천</span>
+          </button>
+          <button type="button" class="topic-card" data-topic="오늘 뭐 하지?" data-user="쉬는 시간을 보내는 학생" data-problem="짧은 쉬는 시간에 할 활동을 정하기 어렵다" data-goal="상황에 맞는 쉬는 시간 활동을 빠르게 고른다">
+            <div class="topic-head"><div class="topic-emoji">🎲</div><strong>오늘 뭐 하지?</strong></div>
+            <span class="desc">쉬는 시간·자투리 시간 활동 뽑기</span>
+            <span class="topic-tag">랜덤 추천</span>
+          </button>
+        </div>
+
+        <div class="card tint-blue" style="margin-top:14px">
+          <div class="field">
+            <label for="appName">🏷️ 내 제품 이름 <span class="required">*</span></label>
+            <input id="appName" type="text" maxlength="30" placeholder="예: 빼먹은 거 없니?, 우리반 준비왕">
+            <div class="help">기억하기 쉬운 나만의 앱 이름을 지어 보세요. (본인·친구의 실명 등 개인정보는 넣지 않아요)</div>
+          </div>
+        </div>
+
+        <div class="panel-nav"><span></span><button class="btn primary next" type="button">STEP 02 · SAFE AI로 이동 →</button></div>
+      </section>
+
+      <!-- ================= STEP 02 ================= -->
+      <section class="step-panel" id="step-2">
+        <div class="step-header">
+          <div class="eyebrow">STEP 02 · SAFE AI</div>
+          <h1>만들기 전에 지킬 네 가지 약속</h1>
+          <p class="lead">AI가 만들어 주었다고 바로 정답은 아닙니다. 제품을 만드는 사람이 끝까지 책임 있게 확인합니다. 네 가지 약속을 모두 읽고 체크해 보세요.</p>
+        </div>
+
+        <div class="status-pill" id="ethicsProgressPill">안전 약속 확인 0 / 4</div>
+
+        <div class="grid two">
+          <label class="choice"><input type="checkbox" class="ethics" value="개인정보를 입력하거나 수집하지 않습니다."><span><b>🔒 개인정보 보호</b><small>이름, 연락처, 얼굴 사진처럼 개인을 알아볼 수 있는 정보는 입력하거나 수집하지 않아요.</small></span></label>
+          <label class="choice"><input type="checkbox" class="ethics" value="AI가 제시한 정보와 웹앱에 사용하는 내용의 출처·기준 날짜·사실 여부를 확인합니다."><span><b>🔎 정보의 정확성 확인</b><small>AI가 제시한 정보와 웹앱에 사용할 내용이 맞는지 출처, 기준 날짜, 사실 여부를 확인해요.</small></span></label>
+          <label class="choice"><input type="checkbox" class="ethics" value="다른 사람의 글과 이미지는 이용 조건을 확인하고 함부로 복사하지 않습니다."><span><b>©️ 저작권 존중</b><small>다른 사람의 글과 이미지는 이용 조건을 확인하고 함부로 복사하지 않아요.</small></span></label>
+          <label class="choice"><input type="checkbox" class="ethics" value="AI 결과를 직접 테스트하고 오류와 편향을 책임 있게 수정합니다."><span><b>🛠️ 결과 검토</b><small>AI 결과를 직접 테스트하고 오류와 편향이 있는지 확인해 책임 있게 수정해요.</small></span></label>
+        </div>
+
+        <div class="field" style="margin-top:16px">
+          <div class="label">🛡️ 윤리적이고 책임 있는 AI 사용 선언</div>
+          <div class="ethics-box" id="ethicsOutput">위 약속 네 가지를 모두 체크하면 안전 보호막과 선언문이 완성됩니다.</div>
+          <div class="btn-row"><button class="btn ghost sm" id="readEthics" type="button" disabled>🔊 선언문 미리 듣기</button></div>
+        </div>
+
+        <audio id="ethicsAudio" preload="auto" src="assets/beat-ai-declaration-v1.mp3" hidden></audio>
+        <div class="speech-panel" id="speechPanel" hidden aria-live="polite">
+          <div class="speech-beat" aria-hidden="true"><div class="beat-sprite"></div></div>
+          <div class="speech-copy">
+            <strong id="speechStatus">비트가 선언문을 읽고 있어요.</strong>
+            <span>끝까지 들으면 STEP 03으로 자동 이동합니다.</span>
+          </div>
+          <button class="btn ghost sm" id="skipSpeech" type="button">건너뛰고 바로 이동</button>
+        </div>
+
+        <div class="panel-nav">
+          <button class="btn ghost prev" type="button">← 이전</button>
+          <button class="btn primary" id="speakAndContinue" type="button">🔊 선언 듣고 STEP 03 · FIND로 이동 →</button>
+        </div>
+      </section>
+
+      <!-- ================= STEP 03 ================= -->
+      <section class="step-panel" id="step-3">
+        <div class="step-header">
+          <div class="eyebrow">STEP 03 · FIND</div>
+          <h1>누구의 어떤 불편을 해결할까요?</h1>
+          <p class="lead">좋은 제품은 기능보다 <strong>사용자와 문제</strong>를 먼저 또렷하게 정합니다. ① → ② → ③ 순서대로 적어 보세요.</p>
+        </div>
+
+        <div class="grid two">
+          <div class="card tint-blue">
+            <div class="field">
+              <label for="targetUser"><span class="step-badge-num bg-blue">1</span> 누구를 위한 앱인가요? (사용자) <span class="required">*</span></label>
+              <span class="field-sub">‘모든 사람’보다 구체적인 한 대상을 적어 보세요.</span>
+              <input id="targetUser" type="text" maxlength="60" placeholder="예: 수업 준비를 하는 우리 학교 학생">
+            </div>
+          </div>
+          <div class="card tint-coral">
+            <div class="field">
+              <label for="problem"><span class="step-badge-num bg-coral">2</span> 어떤 불편을 겪고 있나요? (불편한 점) <span class="required">*</span></label>
+              <span class="field-sub">생활 속에서 실제로 자주 겪는 작은 불편 1가지를 적어요.</span>
+              <textarea id="problem" maxlength="180" placeholder="예: 과목별 준비물과 수행평가 일정을 자주 빠뜨린다"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="card tint-mint" style="margin-top:12px">
+          <div class="field">
+            <label for="goal"><span class="step-badge-num bg-mint">3</span> 이 앱으로 무엇을 해결할까요? (해결 목표) <span class="required">*</span></label>
+            <span class="field-sub">사용자가 이 앱을 쓰면 어떤 점이 편리해질지 적어요.</span>
+            <textarea id="goal" maxlength="180" placeholder="예: 오늘 챙길 준비물과 과제를 한눈에 확인하도록 돕는다"></textarea>
+          </div>
+        </div>
+
+        <div class="spotlight-box" aria-live="polite">
+          <span class="spotlight-label">✨ 완성된 나의 문제 정의문 (자동 합치기)</span>
+          <div class="spotlight-text" id="problemStatement">① 사용자, ② 불편한 점, ③ 해결 목표를 입력하면 문제 정의문이 완성됩니다.</div>
+        </div>
+
+        <div class="ban-bar">
+          <strong>🚦 이번 수업에서 만들지 않는 기능 (안전·시간 범위 제한)</strong>
+          <div class="ban-chips">
+            <span class="ban-chip">🚫 로그인</span>
+            <span class="ban-chip">🚫 회원가입</span>
+            <span class="ban-chip">🚫 개인정보 수집</span>
+            <span class="ban-chip">🚫 결제</span>
+            <span class="ban-chip">🚫 채팅</span>
+            <span class="ban-chip">🚫 외부 API·DB 연결</span>
+          </div>
+        </div>
+
+        <div class="panel-nav">
+          <button class="btn ghost prev" type="button">← 이전</button>
+          <button class="btn primary next" type="button">STEP 04 · DESIGN으로 이동 →</button>
+        </div>
+      </section>
+
+      <!-- ================= STEP 04 ================= -->
+      <section class="step-panel" id="step-4">
+        <div class="step-header">
+          <div class="eyebrow">STEP 04 · DESIGN</div>
+          <h1>핵심 기능에 집중한 제품으로 설계해 봅시다</h1>
+          <p class="lead">기능이 너무 많으면 오류가 나기 쉬워요. 문제를 해결하는 데 <strong>꼭 필요한 핵심 기능 2~3개</strong>만 고르고 화면 디자인을 정해 보세요.</p>
+        </div>
+
+        <div class="grid two">
+          <div class="card tint-blue">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <h3 style="margin:0">🧩 꼭 필요한 핵심 기능 <span class="required">*</span></h3>
+              <span class="status-pill" id="featureCountPill" style="margin:0">선택 0 / 3 (2~3개)</span>
+            </div>
+            <div class="helper-strip">💡 핵심 기능 = 내 앱에서 사용자가 직접 눌러서 쓰는 버튼·동작이에요!</div>
+            <div class="choice-list" id="featureChoices">
+              <label class="feat-card" data-feat-key="info">
+                <input type="checkbox" class="feature" value="버튼을 누르면 필요한 정보가 나타난다">
+                <span>
+                  <span class="feat-title-row"><b>📋 정보 보기</b><span class="rec-badge">⭐ 추천</span></span>
+                  <span class="feat-desc">버튼이나 탭을 누르면 원하는 내용이 화면에 짠! 나타나요.</span>
+                  <span class="feat-ex">예: 요일별 급식 보기, 과목별 준비물 보기</span>
+                </span>
+              </label>
+              <label class="feat-card" data-feat-key="highlight">
+                <input type="checkbox" class="feature" value="선택한 항목을 색상으로 강조한다">
+                <span>
+                  <span class="feat-title-row"><b>✨ 선택 강조</b><span class="rec-badge">⭐ 추천</span></span>
+                  <span class="feat-desc">지금 고른 버튼이나 중요한 카드가 색깔·테두리로 눈에 띄어요.</span>
+                  <span class="feat-ex">예: 오늘 날짜 표시, 중요한 시험 강조</span>
+                </span>
+              </label>
+              <label class="feat-card" data-feat-key="check">
+                <input type="checkbox" class="feature" value="체크한 항목의 완료 상태를 보여 준다">
+                <span>
+                  <span class="feat-title-row"><b>✅ 체크 목록</b><span class="rec-badge">⭐ 추천</span></span>
+                  <span class="feat-desc">할 일이나 준비물을 체크하고 얼마나 완료했는지 확인해요.</span>
+                  <span class="feat-ex">예: 챙긴 준비물 체크, 오늘 목표 달성률</span>
+                </span>
+              </label>
+              <label class="feat-card" data-feat-key="timer">
+                <input type="checkbox" class="feature" value="시작·정지·초기화가 가능한 타이머를 제공한다">
+                <span>
+                  <span class="feat-title-row"><b>⏱️ 타이머</b><span class="rec-badge">⭐ 추천</span></span>
+                  <span class="feat-desc">시간을 재고 시작·일시정지·초기화 버튼을 누를 수 있어요.</span>
+                  <span class="feat-ex">예: 25분 집중 공부, 10분 쉬는 시간</span>
+                </span>
+              </label>
+              <label class="feat-card" data-feat-key="random">
+                <input type="checkbox" class="feature" value="여러 후보 중 하나를 무작위로 추천한다">
+                <span>
+                  <span class="feat-title-row"><b>🎲 랜덤 추천</b><span class="rec-badge">⭐ 추천</span></span>
+                  <span class="feat-desc">여러 후보 중에서 버튼 한 번으로 랜덤 1개를 뽑아 줘요.</span>
+                  <span class="feat-ex">예: 쉬는 시간 놀이 뽑기, 오늘의 책 추천</span>
+                </span>
+              </label>
+              <label class="feat-card" data-feat-key="input">
+                <input type="checkbox" class="feature" value="직접 입력한 내용을 카드 목록에 추가한다">
+                <span>
+                  <span class="feat-title-row"><b>✏️ 직접 추가 (간단 입력)</b><span class="rec-badge">⭐ 추천</span></span>
+                  <span class="feat-desc">내가 직접 글자를 입력해 화면 목록에 새 카드를 추가해요.</span>
+                  <span class="feat-ex">예: 내 준비물 추가, 수행평가 직접 등록</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card tint-purple">
+            <h3>🎨 화면 디자인 꾸미기</h3>
+            <div class="field">
+              <div class="label">대표 색상 (2색 팔레트 선택)</div>
+              <div class="swatch-grid" id="colorSwatches">
+                <button type="button" class="swatch-btn selected" data-color="파란색과 하늘색" data-grad="linear-gradient(125deg,#2563eb,#0ea5e9)">
+                  <span class="swatch-dots"><span class="swatch-dot" style="background:#2563eb"></span><span class="swatch-dot" style="background:#38bdf8"></span></span>파랑·하늘
+                </button>
+                <button type="button" class="swatch-btn" data-color="초록색과 노란색" data-grad="linear-gradient(125deg,#059669,#eab308)">
+                  <span class="swatch-dots"><span class="swatch-dot" style="background:#059669"></span><span class="swatch-dot" style="background:#facc15"></span></span>초록·노랑
+                </button>
+                <button type="button" class="swatch-btn" data-color="보라색과 분홍색" data-grad="linear-gradient(125deg,#7c3aed,#ec4899)">
+                  <span class="swatch-dots"><span class="swatch-dot" style="background:#7c3aed"></span><span class="swatch-dot" style="background:#f472b6"></span></span>보라·분홍
+                </button>
+                <button type="button" class="swatch-btn" data-color="주황색과 남색" data-grad="linear-gradient(125deg,#ea580c,#1e3a8a)">
+                  <span class="swatch-dots"><span class="swatch-dot" style="background:#f97316"></span><span class="swatch-dot" style="background:#1e3a8a"></span></span>주황·남색
+                </button>
+                <button type="button" class="swatch-btn" data-color="검정색과 흰색의 고대비" data-grad="linear-gradient(125deg,#111827,#374151)">
+                  <span class="swatch-dots"><span class="swatch-dot" style="background:#111827"></span><span class="swatch-dot" style="background:#f8fafc"></span></span>고대비
+                </button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="label">대표 이모지</div>
+              <div class="emoji-grid" id="emojiPicker">
+                <button type="button" class="emoji-btn selected" data-emoji="🚀">🚀</button>
+                <button type="button" class="emoji-btn" data-emoji="🧪">🧪</button>
+                <button type="button" class="emoji-btn" data-emoji="✨">✨</button>
+                <button type="button" class="emoji-btn" data-emoji="🎒">🎒</button>
+                <button type="button" class="emoji-btn" data-emoji="📚">📚</button>
+                <button type="button" class="emoji-btn" data-emoji="⏱️">⏱️</button>
+                <button type="button" class="emoji-btn" data-emoji="🍱">🍱</button>
+                <button type="button" class="emoji-btn" data-emoji="🌱">🌱</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="welcome">환영 문구 (앱 맨 위에 뜰 한 줄)</label>
+              <input id="welcome" type="text" maxlength="80" placeholder="예: 오늘도 빼먹지 말고 준비 완료!">
+            </div>
+
+            <div class="field">
+              <div class="label">📱 내 웹앱 상단 미리보기</div>
+              <div class="mini-app-preview" id="miniAppPreview" style="background:linear-gradient(125deg,#2563eb,#0ea5e9)">
+                <div class="mini-app-top">
+                  <div class="mini-app-icon" id="previewEmoji">🚀</div>
+                  <div class="mini-app-meta">
+                    <strong id="previewAppName">나의 웹앱</strong>
+                    <span id="previewWelcome">앱의 목적과 사용 방법을 한 문장으로 안내해요!</span>
+                  </div>
+                </div>
+                <div class="mini-app-pills" id="previewFeatures">
+                  <span class="mini-app-pill">핵심 기능을 2~3개 골라 보세요</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-nav">
+          <button class="btn ghost prev" type="button">← 이전</button>
+          <button class="btn primary next" type="button">STEP 05 · PROMPT 설계로 이동 →</button>
+        </div>
+      </section>
+
+      <!-- ================= STEP 05 ================= -->
+      <section class="step-panel" id="step-5">
+        <div class="step-header">
+          <div class="eyebrow">STEP 05 · PROMPT</div>
+          <h1>내 설계를 P-C-T-F로 AI에게 설명합니다</h1>
+          <p class="lead">1차시 <strong>Dr.프롬프트</strong>에서 배운 4가지 색과 구조 그대로 정리했습니다. 내용을 꼼꼼히 읽고 빠진 조건을 추가해 보세요.</p>
+        </div>
+
+        <div class="grid two">
+          <div class="pctf-card pctf-p">
+            <div class="pctf-head"><span class="pctf-badge">P</span><h3>Persona · 역할</h3><span>AI가 맡을 전문가</span></div>
+            <textarea id="persona" rows="2">중학생을 위한 웹앱을 만드는 친절한 프론트엔드 개발자이자 UI·UX 디자이너</textarea>
+          </div>
+          <div class="pctf-card pctf-c">
+            <div class="pctf-head"><span class="pctf-badge">C</span><h3>Context · 상황</h3><span>사용자와 문제</span></div>
+            <div class="mini-output" id="contextPreview">문제 정의 내용을 먼저 작성해 주세요.</div>
+          </div>
+          <div class="pctf-card pctf-t">
+            <div class="pctf-head"><span class="pctf-badge">T</span><h3>Task · 과제</h3><span>핵심 기능과 조건</span></div>
+            <div class="mini-output" id="taskPreview">핵심 기능을 먼저 선택해 주세요.</div>
+          </div>
+          <div class="pctf-card pctf-f">
+            <div class="pctf-head"><span class="pctf-badge">F</span><h3>Format · 형식</h3><span>결과물 형태</span></div>
+            <select id="format">
+              <option value="한 화면에서 사용할 수 있는 반응형 HTML 웹앱으로 만들어 줘. HTML, CSS, JavaScript를 하나의 파일에 포함해 줘.">한 화면 반응형 HTML 웹앱</option>
+              <option value="카드 중심의 반응형 HTML 웹앱으로 만들어 줘. HTML, CSS, JavaScript를 하나의 파일에 포함해 줘.">카드형 반응형 HTML 웹앱</option>
+              <option value="큰 글씨와 높은 색상 대비를 적용한 반응형 HTML 웹앱으로 만들어 줘. HTML, CSS, JavaScript를 하나의 파일에 포함해 줘.">접근성을 높인 큰 글씨 HTML 웹앱</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card tint-blue" style="margin-top:12px">
+          <div class="field">
+            <label for="extraCondition">➕ 추가하고 싶은 나만의 조건 (선택)</label>
+            <textarea id="extraCondition" maxlength="300" placeholder="예: 사용 방법을 처음 화면에 한 문장으로 안내해 주고, 완료하면 칭찬 메시지가 나오게 해 줘."></textarea>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:14px">
+          <div class="label">📋 Gemini Canvas에 입력할 제작 프롬프트</div>
+          <div class="output empty" id="promptOutput">앞 단계의 내용을 채우면 P-C-T-F 프롬프트가 만들어집니다.</div>
+          <div class="btn-row">
+            <button class="btn secondary" id="copyPrompt" type="button">📋 제작 프롬프트 복사하기</button>
+          </div>
+        </div>
+
+        <div class="gate-box" id="promptGateBox">
+          <div class="gate-head"><span>✅ STEP 06 이동 전 필수 확인</span><span id="promptGateStatus">미완료</span></div>
+          <label class="choice">
+            <input type="checkbox" id="promptReviewed" required aria-required="true">
+            <span><b>P-C-T-F 제작 프롬프트를 꼼꼼히 읽고 검토했어요. <span class="required">*</span></b><small>제품 이름, 사용자, 핵심 기능, 안전 조건이 빠짐없이 들어 있는지 확인했습니다.</small></span>
+          </label>
+        </div>
+
+        <div class="panel-nav">
+          <button class="btn ghost prev" type="button">← 이전</button>
+          <button class="btn purple next" type="button">STEP 06 · BUILD (제작)로 이동 →</button>
+        </div>
+      </section>
+
+      <!-- ================= STEP 06 ================= -->
+      <section class="step-panel" id="step-6">
+        <div class="step-header">
+          <div class="eyebrow" style="color:var(--purple)">STEP 06 · BUILD (오른쪽 Gemini Canvas)</div>
+          <h1>완벽한 앱보다 작동하는 첫 프로토타입!</h1>
+          <p class="lead">지금 만드는 것은 <strong>최소 기능 제품(MVP)</strong>입니다. 핵심 기능 2~3개가 실제로 눌러져서 작동하면 첫 번째 성공입니다.</p>
+        </div>
+
+        <div class="build-flow">
+          <div class="build-step-card step-copy">
+            <span class="step-pill-tag">STEP ① 프롬프트 복사</span>
+            <h3>제작 프롬프트를 복사하세요</h3>
+            <p style="margin:0;font-size:13.5px;color:#334155">아래에 정리된 나의 P-C-T-F 제작 프롬프트를 버튼 한 번으로 복사합니다.</p>
+            <button class="btn primary" id="copyPromptBuild" type="button" style="margin-top:auto">📋 제작 프롬프트 복사</button>
+          </div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="build-step-card step-canvas">
+            <span class="step-pill-tag">STEP ② 오른쪽 Gemini에서 실행</span>
+            <h3>✦ Canvas 도구를 켜고 붙여넣기!</h3>
+            <p style="margin:0;font-size:13.5px;color:#3b0764">오른쪽 Gemini 창에서 <span class="canvas-emphasis">도구 → Canvas 선택</span> 후 복사한 프롬프트를 붙여넣으세요.</p>
+            <button class="btn purple" id="openGemini" type="button" style="margin-top:auto">🟣 Gemini Canvas 열기 (새 창)</button>
+          </div>
+        </div>
+
+        <div class="wait-tip"><span>⏳</span><span>AI가 코드를 만드는 동안 조금 걸릴 수 있어요. <strong>같은 프롬프트를 여러 번 보내지 말고</strong> 잠시 기다려 주세요!</span></div>
+
+        <div class="gate-box" id="buildGateBox">
+          <div class="gate-head"><span>✅ 첫 프로토타입 자기점검 (모두 체크해야 다음 단계 이동)</span><span id="buildGateStatus">0 / 3 완료</span></div>
+          <div class="choice-list">
+            <label class="choice"><input type="checkbox" id="buildCheck1"><span><b>1. 화면이 만들어졌어요.</b><small>제목, 안내 문구, 버튼이나 입력 영역이 보입니다.</small></span></label>
+            <label class="choice"><input type="checkbox" id="buildCheck2"><span><b>2. 버튼을 직접 눌러 보았어요.</b><small>눈으로만 보지 않고 핵심 기능을 클릭·입력해 보았습니다.</small></span></label>
+            <label class="choice"><input type="checkbox" id="buildCheck3"><span><b>3. 첫 결과를 그대로 유지하고 있어요.</b><small>새 채팅을 열지 않고 이 대화창에서 테스트·수정으로 이어갑니다.</small></span></label>
+          </div>
+        </div>
+
+        <details class="help-panel">
+          <summary>📄 내 제작 프롬프트 전문 펼쳐보기</summary>
+          <div class="output" id="buildPromptOutput" style="margin-bottom:14px"></div>
+        </details>
+        <details class="help-panel">
+          <summary>🆘 Canvas에서 결과가 잘 나오지 않을 때 해결 방법</summary>
+          <ol>
+            <li>Gemini 입력창 아래 <strong>Canvas 도구</strong>가 켜져 있는지 확인합니다.</li>
+            <li>프롬프트 전체가 빠짐없이 붙여넣어졌는지 확인합니다.</li>
+            <li>오류가 나면 새 채팅을 열지 말고 <strong>같은 대화창</strong>에 오류 내용을 그대로 알려 줍니다.</li>
+          </ol>
+        </details>
+
+        <div class="panel-nav">
+          <button class="btn ghost prev" type="button">← 이전</button>
+          <button class="btn primary next" type="button">STEP 07 · FUSE TEST로 이동 →</button>
+        </div>
+      </section>
+
+      <!-- ================= STEP 07 (추천 A 적용!) ================= -->
+      <section class="step-panel" id="step-7">
+        <div class="step-header">
+          <div class="eyebrow" style="color:#d97706">STEP 07 · FUSE TEST (양쪽 화면 왕복)</div>
+          <h1>이제 내가 사용자가 되어 제품을 검사합니다</h1>
+          <p class="lead">오른쪽 Gemini 웹앱을 <strong>직접 눌러 보면서</strong> 4가지 기준을 신호등 버튼으로 평가해 보세요. <span class="required">(4개 모두 필수 *)</span></p>
+        </div>
+
+        <div class="status-pill" id="fuseProgressPill">F-U-S-E 점검 현황 0 / 4</div>
+
+        <div class="fuse-grid">
+          <div class="fuse-card" data-fuse="F">
+            <div class="fuse-top"><div class="fuse-letter">F</div><h3>Function · 기능</h3></div>
+            <p>버튼과 핵심 기능이 오류 없이 제대로 작동하나요?</p>
+            <div class="rating">
+              <button type="button" class="rate-btn" data-value="좋아요">🟢 좋아요</button>
+              <button type="button" class="rate-btn" data-value="조금 아쉬워요">🟠 아쉬워요</button>
+              <button type="button" class="rate-btn" data-value="고쳐야 해요">🔴 고쳐야 해요</button>
+            </div>
+          </div>
+          <div class="fuse-card" data-fuse="U">
+            <div class="fuse-top"><div class="fuse-letter">U</div><h3>Usability · 사용성</h3></div>
+            <p>처음 쓰는 친구도 안내를 보고 바로 쓸 수 있나요?</p>
+            <div class="rating">
+              <button type="button" class="rate-btn" data-value="좋아요">🟢 좋아요</button>
+              <button type="button" class="rate-btn" data-value="조금 아쉬워요">🟠 아쉬워요</button>
+              <button type="button" class="rate-btn" data-value="고쳐야 해요">🔴 고쳐야 해요</button>
+            </div>
+          </div>
+          <div class="fuse-card" data-fuse="S">
+            <div class="fuse-top"><div class="fuse-letter">S</div><h3>Source · 정보</h3></div>
+            <p>내용과 기준 날짜가 맞고 필요한 출처 안내가 있나요?</p>
+            <div class="rating">
+              <button type="button" class="rate-btn" data-value="좋아요">🟢 좋아요</button>
+              <button type="button" class="rate-btn" data-value="조금 아쉬워요">🟠 아쉬워요</button>
+              <button type="button" class="rate-btn" data-value="고쳐야 해요">🔴 고쳐야 해요</button>
+            </div>
+          </div>
+          <div class="fuse-card" data-fuse="E">
+            <div class="fuse-top"><div class="fuse-letter">E</div><h3>Ethics · 윤리</h3></div>
+            <p>개인정보를 요구하지 않고 AI 결과를 과장하지 않나요?</p>
+            <div class="rating">
+              <button type="button" class="rate-btn" data-value="좋아요">🟢 좋아요</button>
+              <button type="button" class="rate-btn" data-value="조금 아쉬워요">🟠 아쉬워요</button>
+              <button type="button" class="rate-btn" data-value="고쳐야 해요">🔴 고쳐야 해요</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 추천 A: 고칠 영역 태그 1클릭 + 가장 먼저 고칠 점 1칸 집중 -->
+        <div class="focus-area-box">
+          <div class="field">
+            <div class="label">🎯 ① 가장 먼저 업그레이드할 F-U-S-E 영역 선택 <span class="required">*</span></div>
+            <span class="field-sub">위에서 ‘아쉬워요’나 ‘고쳐야 해요’를 고른 영역을 눌러 보세요. (모두 ‘좋아요’라면 더 멋지게 키우고 싶은 영역 1개 선택!)</span>
+            <div class="area-tag-row" id="fuseFocusRow">
+              <button type="button" class="area-tag" data-area="F · 기능">F · 기능</button>
+              <button type="button" class="area-tag" data-area="U · 사용성">U · 사용성</button>
+              <button type="button" class="area-tag" data-area="S · 정보">S · 정보</button>
+              <button type="button" class="area-tag" data-area="E · 윤리">E · 윤리</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="testProblem">🔎 ② 테스트에서 발견한 가장 먼저 고칠 점 (1가지 집중) <span class="required">*</span></label>
+            <span class="field-sub">여기에 적은 내용이 다음 단계(STEP 08)의 <strong>‘2. 발견한 문제’</strong>로 자동 연결됩니다!</span>
+            <textarea id="testProblem" maxlength="260" placeholder="예: 버튼은 잘 작동하지만, 지금 어떤 항목을 선택했는지 색이 흐려서 한눈에 잘 안 보인다."></textarea>
+          </div>
+        </div>
+
+        <div class="panel-nav">
+          <button class="btn ghost prev" type="button">← 이전</button>
+          <button class="btn primary next" type="button">STEP 08 · FIX (수정)로 이동 →</button>
+        </div>
+      </section>
+
+      <!-- ================= STEP 08 ================= -->
+      <section class="step-panel" id="step-8">
+        <div class="step-header">
+          <div class="eyebrow" style="color:#d97706">STEP 08 · FIX (핵심 1회 업그레이드)</div>
+          <h1>“다시 만들어 줘” 대신 4문장으로 정확하게 고쳐요</h1>
+          <p class="lead">AI에게 막연히 다시 만들라고 하면 잘 되던 기능까지 바뀔 수 있어요. <strong>① → ② → ③ → ④ 네 문장</strong>으로 문제만 콕 집어 수정합니다.</p>
+        </div>
+
+        <div class="why-banner">
+          <div class="why-bad"><b>❌ 이렇게 말하면 망가져요</b>“이상해, 다시 만들어 줘” → 멀쩡하던 버튼·디자인까지 초기화될 수 있어요.</div>
+          <div class="why-good"><b>⭕ 4문장 수정 공식</b>현재 상태 → 발견한 문제 → 수정 요청 → 완료 기준 순서로 정확히 업그레이드해요!</div>
+        </div>
+
+        <div class="grid two">
+          <div class="card tint-blue">
+            <div class="field">
+              <label for="currentState"><span class="step-badge-num bg-blue">1</span> 현재 상태 (지금 잘 되고 있는 것)</label>
+              <span class="field-sub">지켜야 할 기존 화면과 기능을 AI에게 알려줘요.</span>
+              <textarea id="currentState" maxlength="220" placeholder="예: 현재 과목별 준비물 카드와 체크박스가 정상 작동하고 있다."></textarea>
+            </div>
+          </div>
+          <div class="card tint-amber">
+            <div class="field">
+              <div class="label" style="justify-content:space-between;width:100%">
+                <span><span class="step-badge-num bg-amber">2</span> 발견한 문제 (STEP 07 자동 연동)</span>
+                <button type="button" class="btn ghost sm" id="editStep7Btn">수정하기</button>
+              </div>
+              <span class="field-sub">방금 F-U-S-E 테스트에서 적은 고칠 점이 자동으로 들어와요.</span>
+              <div class="linked-problem-box" id="linkedProblemPreview">STEP 07에서 고칠 점을 먼저 작성해 주세요.</div>
+            </div>
+          </div>
+          <div class="card tint-coral">
+            <div class="field">
+              <label for="fixRequest"><span class="step-badge-num bg-coral">3</span> 수정 요청 (어떻게 고칠까?) <span class="required">*</span></label>
+              <span class="field-sub">AI가 무엇을 어떻게 바꿔야 하는지 구체적으로 요청해요.</span>
+              <textarea id="fixRequest" maxlength="220" placeholder="예: 선택한 항목의 배경색을 진한 하늘색으로 바꾸고 테두리를 굵게 강조해 줘."></textarea>
+            </div>
+          </div>
+          <div class="card tint-mint">
+            <div class="field">
+              <label for="finishCriteria"><span class="step-badge-num bg-mint">4</span> 완료 기준 (성공 판단 조건) <span class="required">*</span></label>
+              <span class="field-sub">어떻게 바뀌면 ‘수정 성공’인지 체크할 기준을 적어요.</span>
+              <textarea id="finishCriteria" maxlength="220" placeholder="예: 어떤 항목을 눌러도 바로 강조 색이 보이고, 기존 체크 기능도 그대로 작동해야 한다."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:14px">
+          <div class="label">🛠️ 오른쪽 Gemini Canvas에 붙여넣을 4문장 수정 프롬프트</div>
+          <div class="output empty" id="fixOutput">수정 요청과 완료 기준을 입력하면 네 문장 수정 프롬프트가 완성됩니다.</div>
+          <div class="btn-row">
+            <button class="btn secondary" id="copyFix" type="button">📋 수정 프롬프트 복사하기</button>
+          </div>
+        </div>
+
+        <div class="danger-warning" role="alert">
+          <span class="dw-icon">🚫</span>
+          <div>
+            <strong>잠깐! 새 채팅을 절대 열지 마세요!</strong>
+            <span>복사한 수정 프롬프트는 <strong>방금 웹앱을 만들던 오른쪽 Gemini Canvas 대화창 맨 아래에</strong> 이어서 붙여넣어야 기존 코드가 유지된 채로 업그레이드됩니다.</span>
+          </div>
+        </div>
+
+        <div class="gate-box" id="fixGateBox">
+          <div class="gate-head"><span>✅ 업그레이드 재검사 확인 (필수)</span><span id="fixGateStatus">미완료</span></div>
+          <label class="choice">
+            <input type="checkbox" id="retest">
+            <span><b>수정된 웹앱을 다시 눌러 보고 F-U-S-E 기준으로 확인했어요. <span class="required">*</span></b><small>처음 버전보다 실제로 개선되었는지 직접 눌러서 확인했습니다.</small></span>
+          </label>
+        </div>
+
+        <div class="panel-nav">
+          <button class="btn ghost prev" type="button">← 이전</button>
+          <button class="btn primary next" type="button">STEP 09 · LAB NOTE로 이동 →</button>
+        </div>
+      </section>
+
+      <!-- ================= STEP 09 ================= -->
+      <section class="step-panel" id="step-9">
+        <div class="step-header">
+          <div class="eyebrow">STEP 09 · LAB NOTE (배움 성찰 보고서)</div>
+          <h1>오늘의 AI 프로덕트 랩, 나의 배움을 기록해요</h1>
+          <p class="lead">여기에 정리한 내용이 <strong>나의 활동 기록 보고서(PDF)</strong>로 완성됩니다. ① 직무 연결 → ② 수업 전체 배움 → ③ 웹앱 향후 개선 순서로 적어 보세요.</p>
+        </div>
+
+        <div class="card tint-blue" style="margin-bottom:12px">
+          <span class="part-kicker pk-blue">PART 1 · 신산업 진로 탐색 연결</span>
+          <h3 style="margin-bottom:4px">오늘 수업을 통해 가장 인상 깊었던 신산업 직업은 무엇인가요? <span class="required">*</span></h3>
+          <p style="margin:0 0 11px;font-size:13px;color:var(--muted)">오늘 내가 직접 해 본 활동과 연결해 가장 흥미로웠던 직업 1가지를 선택하세요.</p>
+          <div class="grid three" id="jobGrid">
+            <button type="button" class="job-card" data-job="AI 프로덕트 매니저">
+              <b>🧭 AI 프로덕트 매니저</b>
+              <p>사용자의 문제를 찾고 제품의 핵심 기능과 방향을 결정해요.</p>
+              <span class="job-role-tag">오늘 한 일: 문제 정의 · 기능 선택</span>
+            </button>
+            <button type="button" class="job-card" data-job="UI·UX 기획자">
+              <b>🎨 UI·UX 기획자</b>
+              <p>사용자가 쉽고 편하게 쓸 수 있도록 화면과 사용 경험을 설계해요.</p>
+              <span class="job-role-tag">오늘 한 일: 디자인 · 사용성 검사</span>
+            </button>
+            <button type="button" class="job-card" data-job="프롬프트 엔지니어">
+              <b>💬 프롬프트 엔지니어</b>
+              <p>AI가 원하는 결과를 만들도록 요청과 수정 기준을 구조화해요.</p>
+              <span class="job-role-tag">오늘 한 일: P-C-T-F · 4문장 수정</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <div class="card tint-mint">
+            <span class="part-kicker pk-mint">PART 2 · 오늘 수업 전체 배움 성찰</span>
+            <div class="field">
+              <label for="learned">오늘 수업 전체를 통해 새롭게 알게 된 점·느낀 점은 무엇인가요? <span class="required">*</span></label>
+              <span class="field-sub">AI 협업, 문제 발견, 프롬프트, 테스트·수정, 신산업 직업 등 오늘 배운 모든 것에서 자유롭게 써 보세요.</span>
+              <textarea id="learned" maxlength="280" placeholder="예: AI가 만든 결과도 바로 완성품이 아니라 사람이 직접 테스트하고 기준을 세워 수정해야 좋은 제품이 된다는 걸 알게 되었다."></textarea>
+            </div>
+          </div>
+          <div class="card tint-purple">
+            <span class="part-kicker pk-purple">PART 3 · 내 웹앱 향후 업그레이드 계획</span>
+            <div class="field">
+              <label for="nextImprove">오늘 만든 웹앱(테스트 버전)을 다음에 더 업그레이드한다면? <span class="required">*</span></label>
+              <span class="field-sub">오늘 만든 프로토타입을 수업 후에도 계속 발전시킨다면 추가·개선하고 싶은 점을 적어 보세요.</span>
+              <textarea id="nextImprove" maxlength="280" placeholder="예: 지금은 기본 체크 기능만 있는데, 다음에는 과목별 색깔 구분과 알림 문구까지 더 깔끔하게 업그레이드하고 싶다."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <h2>📄 나의 AI 프로덕트 랩 활동 기록 미리보기</h2>
+        <div class="summary-sheet" id="summarySheet"></div>
+
+        <div class="panel-nav">
+          <button class="btn ghost prev" type="button">← 이전</button>
+          <button class="btn cyan" id="completeLab" type="button">🏅 STEP 10 · 수료증 받기 →</button>
+        </div>
+      </section>
+
+      <!-- ================= STEP 10 ================= -->
+      <section class="step-panel" id="step-10">
+        <div class="step-header">
+          <div class="eyebrow" style="color:var(--success-dark)">STEP 10 · COMPLETE &amp; CERTIFICATE</div>
+          <h1>나의 도전을 기록하는 AI 프로덕트 랩 수료증</h1>
+          <p class="lead">학생 정보를 입력하고 수료증을 만든 뒤, <strong>최종 결과물 3종(PDF · PNG · HTML)</strong>을 빠짐없이 저장해 반별 패들렛에 제출하세요!</p>
+        </div>
+
+        <div class="certificate-form">
+          <div class="callout warning" style="margin-top:0">
+            <span>🔒</span>
+            <div><strong>학생 정보는 저장되지 않습니다.</strong>학교명·학년·반·번호·이름은 수료증과 활동 기록 파일 생성에만 사용되며 서버나 브라우저에 저장되지 않습니다.</div>
+          </div>
+          <div class="grid two">
+            <div class="field"><label for="certSchool">학교명 <span class="required">*</span></label><input id="certSchool" type="text" maxlength="40" autocomplete="off" placeholder="예: 해봄중학교"></div>
+            <div class="field"><label for="certName">이름 <span class="required">*</span></label><input id="certName" type="text" maxlength="20" autocomplete="off" placeholder="예: 박해봄"></div>
+            <div class="field"><label for="certGrade">학년 <span class="required">*</span></label><input id="certGrade" type="text" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="예: 1"></div>
+            <div class="field"><label for="certClass">반 <span class="required">*</span></label><input id="certClass" type="text" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="예: 3"></div>
+            <div class="field"><label for="certNumber">번호 <span class="required">*</span></label><input id="certNumber" type="text" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="예: 12"></div>
+          </div>
+          <div class="btn-row"><button class="btn primary" id="makeCertificate" type="button">🎉 입력 완료 및 수료증 만들기</button></div>
+        </div>
+
+        <div class="certificate-wrap" id="certificateWrap">
+          <!-- 수료증 바로 위: 절대 놓치지 않는 2구역 3종 저장 센터 -->
+          <div class="save-center" id="saveCenter">
+            <div class="sc-head">
+              <div>
+                <h2>📦 최종 결과물 3종 저장 센터</h2>
+                <p>아래 3가지를 모두 저장해야 반별 패들렛에 완벽하게 제출할 수 있어요!</p>
+              </div>
+              <span class="sc-counter" id="saveCenterCounter">준비 현황 0 / 3</span>
+            </div>
+
+            <div class="sc-zones">
+              <div class="sc-zone sc-zone-lab">
+                <span class="sc-zone-tag">🔵 여기(왼쪽 대시보드)에서 바로 받기 · 2종</span>
+                <h3>버튼을 눌러 내 PC에 바로 저장하세요</h3>
+                <div class="sc-btn-stack">
+                  <button type="button" class="sc-dl-btn pdf-btn" id="downloadActivityPdf">
+                    <span>① 📄 활동 기록 보고서 (PDF)</span>
+                    <span id="pdfBtnState">저장하기 ↓</span>
+                  </button>
+                  <button type="button" class="sc-dl-btn png-btn" id="downloadCertificateImage">
+                    <span>② 🏅 AI 프로덕트 랩 수료증 (PNG)</span>
+                    <span id="pngBtnState">저장하기 ↓</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="sc-zone sc-zone-gemini">
+                <span class="sc-zone-tag">🟣 오른쪽 Gemini Canvas에서 받기 · 1종 →</span>
+                <h3>③ 🌐 내 웹앱 HTML 파일 저장</h3>
+                <div class="filename-box">
+                  <span class="filename-code" id="suggestedHtmlName">3반-12번-박해봄_나의웹앱.html</span>
+                  <button type="button" class="btn purple sm" id="copyHtmlFilename">📋 파일명 복사</button>
+                </div>
+                <ol class="sc-mini-steps">
+                  <li>오른쪽 Gemini Canvas에서 <strong>내보내기(다운로드) → HTML</strong>을 눌러 저장하세요.</li>
+                  <li><code>code_artifact.html</code> 이름을 위에서 복사한 파일명으로 바꾸세요.</li>
+                </ol>
+                <label class="html-done-check">
+                  <input type="checkbox" id="htmlSavedCheck">
+                  <span>✓ HTML 파일 저장 &amp; 파일명 변경 완료!</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="sc-padlet-bar" id="padletNoticeBar">
+              📤 <strong>마지막 제출:</strong> 저장한 3개 파일(PDF · PNG · HTML)을 반별 패들렛에 업로드한 뒤, 공용 컴퓨터라면 우측 상단 <strong>[처음부터]</strong>를 눌러 기록을 삭제하세요!
+            </div>
+          </div>
+
+          <audio id="certificateAudio" preload="auto" src="assets/beat-certificate-reading-v1.mp3" hidden></audio>
+          <div class="certificate" id="certificate">
+            <div class="cert-title"><img class="cert-title-logo" src="assets/ai-product-lab-logo-dark.png" alt="AI 프로덕트 랩"><strong class="cert-title-text">수료증</strong></div>
+            <div class="cert-en">CERTIFICATE OF COMPLETION</div>
+            <div class="cert-recipient" id="certRecipient"></div>
+            <p class="cert-body">
+              <span>위 학생은 AI 프로덕트 랩에서 생활 속 문제를 발견하고,</span>
+              <span>책임 있는 AI 활용 원칙을 바탕으로</span>
+              <span>P-C-T-F 프롬프트 설계와 웹앱 프로토타입 제작,</span>
+              <span>F-U-S-E 테스트와 개선 과정을 성실히 수행하였으므로</span>
+              <span class="cert-final-line">이 수료증을 수여합니다.</span>
+            </p>
+            <div class="cert-project" id="certProject"></div>
+            <div class="cert-date" id="certDate"></div>
+            <div class="cert-footer"><span>AI 프로덕트 랩</span><div class="cert-seal">AI<br>PRODUCT<br>LAB</div></div>
+            <div class="cert-beat" aria-hidden="true"><div class="beat-sprite"></div></div>
+          </div>
+          <div class="cert-audio-bar">
+            <button class="btn secondary sm" id="readCertificate" type="button">🔊 비트가 수료증 읽어주기</button>
+            <span id="certAudioStatus">버튼을 누르면 비트가 수료 내용을 읽어 줍니다.</span>
+          </div>
+        </div>
+
+        <div class="panel-nav"><button class="btn ghost prev" type="button">← LAB NOTE로 돌아가기</button><span></span></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog class="mission-dialog" id="missionDialog">
+  <h2>아직 완료하지 않은 미션이 있어요</h2>
+  <p>수료증은 STEP 01부터 STEP 09까지 모든 미션을 완료하면 받을 수 있습니다.</p>
+  <div class="mission-list" id="missionList"></div>
+  <div class="btn-row"><button class="btn primary" id="missionDialogClose" type="button">확인하고 돌아가기</button></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'ai-product-lab-v2';
+  const defaultState = {
+    step: 1, topic: '', completed: [], fuse: {}, fuseFocus: '', selectedJob: '',
+    mainColor: '파란색과 하늘색', appEmoji: '🚀',
+    persona: '중학생을 위한 웹앱을 만드는 친절한 프론트엔드 개발자이자 UI·UX 디자이너',
+    format: '한 화면에서 사용할 수 있는 반응형 HTML 웹앱으로 만들어 줘. HTML, CSS, JavaScript를 하나의 파일에 포함해 줘.'
+  };
+  const state = { ...defaultState, ...load() };
+  if (!state.mainColor) state.mainColor = defaultState.mainColor;
+  if (!state.appEmoji) state.appEmoji = defaultState.appEmoji;
+  if (!state.fuse || typeof state.fuse !== 'object') state.fuse = {};
+
+  const certificateData = { school: '', name: '', grade: '', className: '', number: '', date: '' };
+  const saveProgress = { pdf: false, png: false, html: false };
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  const fieldIds = [
+    'appName','targetUser','problem','goal','welcome','persona','format','extraCondition',
+    'promptReviewed','buildCheck1','buildCheck2','buildCheck3','testProblem',
+    'currentState','fixRequest','finishCriteria','retest','learned','nextImprove'
+  ];
+
+  const stepShortNames = {
+    1:'주제 정하기', 2:'안전 약속', 3:'문제 정의', 4:'기능·디자인', 5:'P-C-T-F 요청',
+    6:'웹앱 제작', 7:'FUSE 검사', 8:'수정·재검사', 9:'배움 기록', 10:'수료·저장'
+  };
+
+  const topicRecommendFeats = {
+    '급식ON': ['info', 'highlight', 'check'],
+    '준비물 Check': ['info', 'check', 'input'],
+    'Study Timer': ['timer', 'check', 'highlight'],
+    '책 Pick': ['info', 'random', 'highlight'],
+    '오늘 뭐 하지?': ['random', 'highlight', 'input']
+  };
+
+  const topicFixHints = {
+    '급식ON': [
+      '예: 현재 날짜 버튼과 급식 메뉴 카드가 화면에 보인다.',
+      '예: 날짜 버튼을 누르면 해당 요일 메뉴 카드가 나타나고 선택한 날짜가 강조되게 수정해 줘.',
+      '예: 월~금 버튼이 모두 작동하고 선택한 요일에 진한 색이 표시되어야 한다.'
+    ],
+    '준비물 Check': [
+      '예: 현재 과목별 준비물 목록과 체크박스가 화면에 보인다.',
+      '예: 오늘 꼭 챙길 중요 준비물 카드가 화면 맨 위에 강조되도록 수정해 줘.',
+      '예: 중요 항목이 맨 위에 보이고 기존 체크·진행률 기능도 그대로 작동해야 한다.'
+    ],
+    'Study Timer': [
+      '예: 현재 25분 공부 타이머와 시작·정지 버튼이 화면에 보인다.',
+      '예: 타이머가 끝나면 화면에 휴식 안내 메시지가 크게 뜨도록 수정해 줘.',
+      '예: 시작·정지·초기화가 모두 작동하고 종료 시 안내 문구가 보여야 한다.'
+    ],
+    '책 Pick': [
+      '예: 현재 분야 버튼과 추천 책 카드가 화면에 보인다.',
+      '예: 랜덤 추천 버튼을 누를 때마다 이전과 다른 책이 강조 표시되게 수정해 줘.',
+      '예: 분야 선택과 랜덤 추천이 모두 작동하고 책 설명이 깔끔하게 보여야 한다.'
+    ],
+    '오늘 뭐 하지?': [
+      '예: 현재 쉬는 시간 활동 목록과 랜덤 뽑기 버튼이 화면에 보인다.',
+      '예: 뽑기 버튼을 누르면 선택된 활동 카드가 크고 선명하게 강조되도록 수정해 줘.',
+      '예: 랜덤 뽑기가 매번 잘 작동하고 결과 카드가 한눈에 눈에 띄어야 한다.'
+    ]
+  };
+
+  const colorGradients = {
+    '파란색과 하늘색': 'linear-gradient(125deg,#2563eb,#0ea5e9)',
+    '초록색과 노란색': 'linear-gradient(125deg,#059669,#eab308)',
+    '보라색과 분홍색': 'linear-gradient(125deg,#7c3aed,#ec4899)',
+    '주황색과 남색': 'linear-gradient(125deg,#ea580c,#1e3a8a)',
+    '검정색과 흰색의 고대비': 'linear-gradient(125deg,#111827,#374151)'
+  };
+
+  const featureShortLabels = {
+    '버튼을 누르면 필요한 정보가 나타난다': '📋 정보 보기',
+    '선택한 항목을 색상으로 강조한다': '✨ 선택 강조',
+    '체크한 항목의 완료 상태를 보여 준다': '✅ 체크 목록',
+    '시작·정지·초기화가 가능한 타이머를 제공한다': '⏱️ 타이머',
+    '여러 후보 중 하나를 무작위로 추천한다': '🎲 랜덤 추천',
+    '직접 입력한 내용을 카드 목록에 추가한다': '✏️ 직접 추가'
+  };
+
+  const jobDetails = {
+    'AI 프로덕트 매니저': '사용자의 문제를 발견하고, 필요한 기능의 우선순위와 제품 방향을 결정하며 제작·테스트·개선 과정을 관리하는 직무입니다.',
+    'UI·UX 기획자': '사용자가 웹앱을 쉽고 편리하게 이용하도록 화면의 구성, 이동 흐름, 사용성 및 접근성을 설계하는 직무입니다.',
+    '프롬프트 엔지니어': 'AI가 원하는 결과를 만들 수 있도록 역할·상황·과업·출력 조건을 구조화하고 결과를 검토·개선하는 직무입니다.'
+  };
+
+  const missionLabels = {
+    1: ['STEP 01 · LAB START', '제품 이름 작성'],
+    2: ['STEP 02 · SAFE AI', '책임 있는 AI 사용 약속 4개 확인'],
+    3: ['STEP 03 · FIND', '사용자·불편한 점·해결 목표 작성'],
+    4: ['STEP 04 · DESIGN', '핵심 기능 2~3개 선택'],
+    5: ['STEP 05 · PROMPT', 'P-C-T-F 프롬프트 생성 및 검토'],
+    6: ['STEP 06 · BUILD', '프로토타입 제작 자기점검 3개 확인'],
+    7: ['STEP 07 · FUSE TEST', 'F-U-S-E 4개 평가·고칠 영역·고칠 점 작성'],
+    8: ['STEP 08 · FIX', '수정 요청·완료 기준 작성 및 재검사'],
+    9: ['STEP 09 · LAB NOTE', '인상 깊은 직업 선택 및 배움·업그레이드 기록']
+  };
+
+  const beatGuides = {
+    1: ['안녕! 나는 AI 파트너 비트야.', '생활 속 작은 불편을 고르고 내 앱 이름을 지어 보자!'],
+    2: ['안전 보호막을 준비하자!', '책임 있는 AI 사용 약속 네 가지를 모두 체크하면 보호막이 켜져.'],
+    3: ['문제를 발견하는 돋보기가 필요해.', '좋은 제품은 기능보다 사용자·불편·해결 목표를 또렷하게 정하는 데서 시작해!'],
+    4: ['핵심 기능에 집중해 설계하자!', '사용자가 실제로 누를 버튼 2~3개와 색·이모지를 골라 봐.'],
+    5: ['설계를 P-C-T-F 언어로 바꿔 보자.', 'Dr.프롬프트에서 배운 4가지 요소가 잘 들어 있는지 확인하고 복사해 줘.'],
+    6: ['이제 오른쪽 Gemini Canvas로 가자!', '프롬프트를 복사해 Canvas 도구를 켜고 붙여넣으면 첫 프로토타입이 만들어져.'],
+    7: ['만들었다고 끝이 아니야! 직접 눌러 검사하자.', '오른쪽 웹앱을 눌러 보며 F-U-S-E 신호등으로 평가하고 고칠 점 1가지를 찾아 봐.'],
+    8: ['발견한 문제를 업그레이드 기회로!', '새 채팅을 열지 말고 기존 Canvas 대화창에 4문장 수정 프롬프트를 넣어 줘.'],
+    9: ['오늘의 배움을 나만의 보고서로 남기자.', '인상 깊은 직업과 수업 전체 배움, 앞으로 더 발전시킬 점을 기록해 봐.'],
+    10: ['모든 미션 완료! 완성형 비트가 되었어!', '수료증을 만들고 결과물 3종(PDF·PNG·HTML)을 꼭 저장해 패들렛에 올려 보자!']
+  };
+
+  const workModes = {
+    1: ['dashboard', '🔵 왼쪽 대시보드에서 활동'],
+    2: ['dashboard', '🔵 왼쪽 대시보드에서 활동'],
+    3: ['dashboard', '🔵 왼쪽 대시보드에서 활동'],
+    4: ['dashboard', '🔵 왼쪽 대시보드에서 활동'],
+    5: ['dashboard', '🔵 왼쪽 대시보드에서 활동'],
+    6: ['gemini', '🟣 오른쪽 Gemini Canvas로 이동 →'],
+    7: ['both', '🟠 양쪽 화면 왕복 · 웹앱 테스트 ↔ 기록'],
+    8: ['both', '🟠 양쪽 화면 왕복 · 기존 Canvas 수정 ↔ 재검사'],
+    9: ['dashboard', '🔵 왼쪽 대시보드에서 성찰 기록'],
+    10: ['done', '🏅 수료증 완성 & 3종 결과물 저장']
+  };
+
+  let lastBeatStage = null;
+  const ethicsAudio = $('#ethicsAudio');
+  const certificateAudio = $('#certificateAudio');
+  let ethicsSpeechAdvance = false;
+  let ethicsPlaybackId = 0;
+  let certificatePlaybackId = 0;
+
+  /* ===== URL 파라미터 학교명·학년·반 자동 채움 (저장 안 함) ===== */
+  function applyUrlPrefill() {
+    try {
+      const params = new URLSearchParams(location.search);
+      const school = (params.get('school') || '').trim().slice(0, 40);
+      const grade = (params.get('grade') || '').trim().slice(0, 4);
+      const cls = (params.get('class') || params.get('cls') || '').trim().slice(0, 6);
+      if (school) $('#certSchool').value = school;
+      if (grade) $('#certGrade').value = grade;
+      if (cls) $('#certClass').value = cls;
+    } catch {}
+  }
+
+  /* ===== STEP 01 주제 카드: 직접 만들기 첫 번째 고정 + 예시 5종 랜덤 ===== */
+  function arrangeTopicCards() {
+    const grid = $('#topicGrid');
+    const cards = $$('.topic-card', grid);
+    const direct = cards.find(c => c.dataset.topic === '직접 만들기');
+    const examples = cards.filter(c => c !== direct);
+    for (let i = examples.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [examples[i], examples[j]] = [examples[j], examples[i]];
+    }
+    grid.append(direct, ...examples);
+  }
+  arrangeTopicCards();
+
+  /* ===== FIELD BINDING ===== */
+  fieldIds.forEach(id => {
+    const el = $('#' + id);
+    if (!el) return;
+    if (state[id] !== undefined) {
+      if (el.type === 'checkbox') el.checked = !!state[id];
+      else el.value = state[id];
+    }
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+      state[id] = el.type === 'checkbox' ? el.checked : el.value;
+      touch();
+      render();
+    });
+  });
+
+  const allowedEthics = $$('.ethics').map(el => el.value);
+  state.ethics = (state.ethics || []).filter(v => allowedEthics.includes(v));
+  $$('.ethics').forEach(el => {
+    el.checked = state.ethics.includes(el.value);
+    el.addEventListener('change', () => {
+      stopEthicsSpeech();
+      state.ethics = $$('.ethics:checked').map(x => x.value);
+      touch();
+      render();
+    });
+  });
+
+  $$('.feature').forEach(el => {
+    el.checked = (state.features || []).includes(el.value);
+    el.addEventListener('change', () => {
+      const chosen = $$('.feature:checked');
+      if (chosen.length > 3) {
+        el.checked = false;
+        toast('핵심 기능은 최대 3개까지 선택할 수 있어요.');
+      }
+      state.features = $$('.feature:checked').map(x => x.value);
+      touch();
+      render();
+    });
+  });
+
+  /* STEP 04 Swatches & Emoji Tiles */
+  $$('#colorSwatches .swatch-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.color === state.mainColor);
+    btn.addEventListener('click', () => {
+      state.mainColor = btn.dataset.color;
+      $$('#colorSwatches .swatch-btn').forEach(x => x.classList.toggle('selected', x === btn));
+      touch();
+      render();
+    });
+  });
+  $$('#emojiPicker .emoji-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.emoji === state.appEmoji);
+    btn.addEventListener('click', () => {
+      state.appEmoji = btn.dataset.emoji;
+      $$('#emojiPicker .emoji-btn').forEach(x => x.classList.toggle('selected', x === btn));
+      touch();
+      render();
+    });
+  });
+
+  /* STEP 01 Topic Cards (with Step 3 wipe protection) */
+  $$('.topic-card').forEach(card => {
+    if (card.dataset.topic === state.topic) card.classList.add('selected');
+    card.addEventListener('click', () => {
+      const hasStep3 = ['targetUser', 'problem', 'goal'].some(k => String(state[k] || '').trim());
+      if (hasStep3 && state.topic !== card.dataset.topic) {
+        if (!confirm('다른 주제로 바꾸면 STEP 03에 작성한 문제 정의 내용이 초기화됩니다. 계속할까요?')) return;
+      }
+      const changed = state.topic !== card.dataset.topic;
+      state.topic = card.dataset.topic;
+      if (changed) {
+        state.targetUser = '';
+        state.problem = '';
+        state.goal = '';
+      }
+      state.appName = card.dataset.topic === '직접 만들기' ? (changed ? '' : (state.appName || '')) : card.dataset.topic;
+      $$('.topic-card').forEach(x => x.classList.toggle('selected', x === card));
+      syncFields();
+      updateExamplePlaceholders(card);
+      touch();
+      render();
+    });
+  });
+
+  /* STEP 07 FUSE Rating & Focus Area */
+  $$('.rate-btn').forEach(btn => {
+    const card = btn.closest('.fuse-card'), key = card.dataset.fuse;
+    if (state.fuse?.[key] === btn.dataset.value) btn.classList.add('selected');
+    btn.addEventListener('click', () => {
+      state.fuse[key] = btn.dataset.value;
+      card.classList.remove('required-missing');
+      btn.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('selected', x === btn));
+      // 아직 고칠 영역을 안 골랐고 아쉬움/고침을 눌렀다면 자동 하이라이트 힌트
+      touch();
+      render();
+    });
+  });
+
+  $$('#fuseFocusRow .area-tag').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.area === state.fuseFocus);
+    btn.addEventListener('click', () => {
+      state.fuseFocus = btn.dataset.area;
+      $$('#fuseFocusRow .area-tag').forEach(x => x.classList.toggle('selected', x === btn));
+      touch();
+      render();
+    });
+  });
+
+  /* STEP 09 Career Cards */
+  $$('.job-card').forEach(card => {
+    card.classList.toggle('selected', card.dataset.job === state.selectedJob);
+    card.addEventListener('click', () => {
+      state.selectedJob = card.dataset.job;
+      $$('.job-card').forEach(x => x.classList.toggle('selected', x === card));
+      touch();
+      render();
+    });
+  });
+
+  /* Navigation Handling (Sidebar + Split-Screen Nav synced!) */
+  function closeDrawer() {
+    $('#sidebar').classList.remove('mobile-open');
+    $('#sidebarBackdrop').classList.remove('show');
+  }
+  function openDrawer() {
+    $('#sidebar').classList.add('mobile-open');
+    $('#sidebarBackdrop').classList.add('show');
+  }
+  $('#mobileSteps').addEventListener('click', () => {
+    if ($('#sidebar').classList.contains('mobile-open')) closeDrawer();
+    else openDrawer();
+  });
+  $('#sidebarClose').addEventListener('click', closeDrawer);
+  $('#sidebarBackdrop').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+  function handleNavClick(target) {
+    closeDrawer();
+    if (target >= 6 && target <= 9 && !isStepComplete(5)) {
+      go(5);
+      toast('STEP 05에서 제작 프롬프트를 완성하고 검토 체크를 먼저 해 주세요.');
+      $('#promptReviewed').focus();
+      return;
+    }
+    if (target >= 8 && target <= 9 && !isStepComplete(7)) {
+      go(7);
+      validateStep(7);
+      return;
+    }
+    if (target === 10 && !allMissionsComplete()) {
+      showIncompleteDialog();
+      return;
+    }
+    go(target);
+  }
+  $$('.step-link, .split-pill').forEach(btn => btn.addEventListener('click', () => handleNavClick(Number(btn.dataset.step))));
+
+  $$('.next').forEach(btn => btn.addEventListener('click', () => {
+    if (!validateStep(state.step)) return;
+    go(Math.min(10, state.step + 1));
+  }));
+  $$('.prev').forEach(btn => btn.addEventListener('click', () => go(Math.max(1, state.step - 1))));
+  $('#editStep7Btn').addEventListener('click', () => go(7));
+
+  $('#speakAndContinue').addEventListener('click', () => speakEthics(true));
+  $('#readEthics').addEventListener('click', () => speakEthics(false));
+  $('#skipSpeech').addEventListener('click', () => {
+    const shouldAdvance = ethicsSpeechAdvance;
+    stopEthicsSpeech();
+    if (shouldAdvance) go(3);
+  });
+
+  /* Copy Buttons with Instant Button Feedback */
+  function flashCopyBtn(btn, doneText) {
+    const orig = btn.dataset.origText || btn.textContent;
+    btn.dataset.origText = orig;
+    btn.textContent = doneText;
+    btn.classList.add('copied');
+    clearTimeout(btn._ct);
+    btn._ct = setTimeout(() => {
+      btn.textContent = orig;
+      btn.classList.remove('copied');
+    }, 2200);
+  }
+
+  $('#copyPrompt').addEventListener('click', async function () {
+    const ok = await copyText(buildPrompt(), '제작 프롬프트를 복사했어요! 오른쪽 Gemini에 붙여넣으세요.');
+    if (ok) flashCopyBtn(this, '✓ 복사 완료! 오른쪽 Gemini에 붙여넣기');
+  });
+  $('#copyPromptBuild').addEventListener('click', async function () {
+    const ok = await copyText(buildPrompt(), '제작 프롬프트를 복사했어요! Canvas 도구를 켜고 붙여넣으세요.');
+    if (ok) flashCopyBtn(this, '✓ 복사 완료! Canvas에 붙여넣기');
+  });
+  $('#copyFix').addEventListener('click', async function () {
+    const ok = await copyText(buildFix(), '수정 프롬프트를 복사했어요! 기존 Canvas 대화창에 붙여넣으세요.');
+    if (ok) flashCopyBtn(this, '✓ 복사 완료! 기존 Canvas 창에 붙여넣기');
+  });
+  $('#copyHtmlFilename').addEventListener('click', async function () {
+    const fname = suggestedHtmlFilename();
+    const ok = await copyText(fname, `파일명(${fname})을 복사했어요!`);
+    if (ok) flashCopyBtn(this, '✓ 파일명 복사됨!');
+  });
+  $('#htmlSavedCheck').addEventListener('change', e => {
+    saveProgress.html = e.target.checked;
+    renderSaveCenter();
+  });
+
+  $('#openGemini').addEventListener('click', () => {
+    const gemini = window.open('https://gemini.google.com/app', 'geminiCanvas');
+    if (gemini) {
+      gemini.focus();
+      toast('Gemini 창을 열었어요. Canvas 도구를 선택하고 이 창을 닫지 마세요.');
+    } else {
+      toast('팝업이 차단되었습니다. 브라우저에서 새 창 열기를 허용해 주세요.');
+    }
+  });
+
+  $('#resetTop').addEventListener('click', () => {
+    if (confirm('이 브라우저에 저장된 활동 내용을 모두 지우고 처음부터 시작할까요?')) {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+  });
+
+  $('#completeLab').addEventListener('click', () => {
+    if (!allMissionsComplete()) { showIncompleteDialog(); return; }
+    go(10);
+    toast('모든 미션을 완료했습니다! 학생 정보를 입력해 수료증을 만들어 주세요. 🎉');
+  });
+
+  $('#makeCertificate').addEventListener('click', makeCertificate);
+  $('#downloadActivityPdf').addEventListener('click', downloadActivityPdf);
+  $('#downloadCertificateImage').addEventListener('click', downloadCertificateImage);
+  $('#readCertificate').addEventListener('click', () => {
+    if (certificateAudio.paused) playCertificateReading();
+    else stopCertificateReading();
+  });
+  $('#missionDialogClose').addEventListener('click', () => $('#missionDialog').close());
+
+  function syncFields() {
+    fieldIds.forEach(id => {
+      const el = $('#' + id);
+      if (!el) return;
+      if (state[id] !== undefined) {
+        if (el.type === 'checkbox') el.checked = !!state[id];
+        else el.value = state[id];
+      }
+    });
+  }
+
+  function updateExamplePlaceholders(card) {
+    const selected = card || $$('.topic-card').find(x => x.dataset.topic === state.topic);
+    $('#targetUser').placeholder = selected?.dataset.user ? `예: ${selected.dataset.user}` : '예: 수업 준비를 하는 우리 학교 학생';
+    $('#problem').placeholder = selected?.dataset.problem ? `예: ${selected.dataset.problem}` : '예: 과목별 준비물과 수행평가 일정을 자주 빠뜨린다';
+    $('#goal').placeholder = selected?.dataset.goal ? `예: ${selected.dataset.goal}` : '예: 오늘 챙길 준비물과 과제를 한눈에 확인하도록 돕는다';
+
+    const hints = topicFixHints[state.topic] || topicFixHints['준비물 Check'];
+    $('#currentState').placeholder = hints[0];
+    $('#fixRequest').placeholder = hints[1];
+    $('#finishCriteria').placeholder = hints[2];
+
+    const recs = topicRecommendFeats[state.topic] || [];
+    $$('#featureChoices .feat-card').forEach(fc => {
+      fc.classList.toggle('recommended', recs.includes(fc.dataset.featKey));
+    });
+  }
+
+  function go(step) {
+    if (state.step === 2 && step !== 2) stopEthicsSpeech();
+    if (state.step === 10 && step !== 10) stopCertificateReading();
+    state.step = step;
+    $$('.step-panel').forEach((p, i) => p.classList.toggle('active', i === step - 1));
+    $$('.step-link').forEach(b => b.classList.toggle('active', Number(b.dataset.step) === step));
+    $$('.split-pill').forEach(b => {
+      const isAct = Number(b.dataset.step) === step;
+      b.classList.toggle('active', isAct);
+      if (isAct && window.innerWidth <= 519) {
+        b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    save();
+    render();
+  }
+
+  function ethicsDeclarationText() {
+    const ethics = state.ethics || [];
+    if (!ethics.length) return '위 약속 네 가지를 모두 체크하면 안전 보호막과 선언문이 완성됩니다.';
+    const order = ['첫째', '둘째', '셋째', '넷째'];
+    return `나는 AI를 책임 있게 사용하기 위해 다음을 약속합니다.\n${ethics.map((item, idx) => `${order[idx]}, ${item}`).join('\n')}`;
+  }
+
+  function stopEthicsSpeech() {
+    ethicsPlaybackId += 1;
+    ethicsAudio.onended = null; ethicsAudio.onerror = null;
+    ethicsAudio.pause(); ethicsAudio.currentTime = 0;
+    ethicsSpeechAdvance = false;
+    $('#speechPanel').hidden = true;
+    $('#speakAndContinue').disabled = false;
+  }
+
+  function speakEthics(advance) {
+    if (!validateStep(2)) return;
+    stopEthicsSpeech();
+    const playbackId = ++ethicsPlaybackId;
+    ethicsSpeechAdvance = advance;
+    $('#speechPanel').hidden = false;
+    $('#speakAndContinue').disabled = advance;
+    $('#speechStatus').textContent = advance ? '비트가 선언문을 읽고 있어요.' : '비트가 선언문을 다시 읽고 있어요.';
+    $('.speech-copy span', $('#speechPanel')).textContent = advance ? '끝까지 들으면 STEP 03으로 자동 이동합니다.' : '듣기가 끝나면 이 화면에 머무릅니다.';
+    $('#skipSpeech').textContent = advance ? '건너뛰고 바로 이동' : '음성 멈추기';
+    let settled = false;
+    const finish = () => {
+      if (settled || playbackId !== ethicsPlaybackId) return;
+      settled = true;
+      ethicsAudio.onended = null; ethicsAudio.onerror = null;
+      ethicsSpeechAdvance = false;
+      $('#speechPanel').hidden = true;
+      $('#speakAndContinue').disabled = false;
+      if (advance) go(3);
+    };
+    const fail = () => {
+      if (settled || playbackId !== ethicsPlaybackId) return;
+      toast(advance ? '비트 음성을 재생하지 못해 STEP 03으로 이동합니다.' : '비트 음성을 재생하지 못했습니다.');
+      finish();
+    };
+    ethicsAudio.onended = finish; ethicsAudio.onerror = fail;
+    ethicsAudio.currentTime = 0;
+    const playback = ethicsAudio.play();
+    if (playback && typeof playback.catch === 'function') playback.catch(fail);
+  }
+
+  function hasMeaningfulTestText(value) {
+    const normalized = String(value || '').trim().toLowerCase().replace(/[\s.,!?~·。！？]/g, '');
+    const noAnswers = new Set(['없음','없어요','없다','없습니다','문제없음','문제없어요','문제없다','문제없습니다','괜찮음','괜찮아요','괜찮다','특이사항없음']);
+    return !!normalized && !noAnswers.has(normalized);
+  }
+
+  function isStepComplete(step) {
+    if (step === 1) return !!String(state.appName || '').trim();
+    if (step === 2) return (state.ethics || []).length === 4;
+    if (step === 3) return ['targetUser','problem','goal'].every(k => !!String(state[k] || '').trim());
+    if (step === 4) { const c = (state.features || []).length; return c >= 2 && c <= 3; }
+    if (step === 5) return !!buildPrompt() && !!state.promptReviewed;
+    if (step === 6) return ['buildCheck1','buildCheck2','buildCheck3'].every(k => !!state[k]);
+    if (step === 7) return ['F','U','S','E'].every(k => !!state.fuse?.[k]) && !!state.fuseFocus && hasMeaningfulTestText(state.testProblem);
+    if (step === 8) return !!String(state.fixRequest || '').trim() && !!String(state.finishCriteria || '').trim() && !!state.retest;
+    if (step === 9) return !!state.selectedJob && !!String(state.learned || '').trim() && !!String(state.nextImprove || '').trim();
+    return false;
+  }
+
+  function incompleteSteps() { return [1,2,3,4,5,6,7,8,9].filter(s => !isStepComplete(s)); }
+  function allMissionsComplete() { return incompleteSteps().length === 0; }
+
+  function renderBeat() {
+    const stage = Math.max(1, Math.min(10, state.step));
+    const sprite = $('#beatSprite');
+    const col = (stage - 1) % 5, row = Math.floor((stage - 1) / 5);
+    const completed = [1,2,3,4,5,6,7,8,9].filter(isStepComplete).length;
+    sprite.style.backgroundPosition = `${col * 25}% ${row * 100}%`;
+    if (lastBeatStage !== null && stage > lastBeatStage) {
+      sprite.classList.remove('level-up');
+      void sprite.offsetWidth;
+      sprite.classList.add('level-up');
+    }
+    lastBeatStage = stage;
+    $('#beatLevel').textContent = stage === 10 ? '완성형 비트' : `STEP ${String(stage).padStart(2,'0')} 비트`;
+    $('#missionCountPill').textContent = completed === 9 ? '✓ 미션 9 / 9 모두 완료!' : `완료 미션 ${completed} / 9`;
+    const guide = beatGuides[state.step] || beatGuides[1];
+    $('#beatTitle').textContent = guide[0];
+    $('#beatMessage').textContent = guide[1];
+    const mode = workModes[state.step] || workModes[1];
+    const badge = $('#workBadge');
+    badge.className = `work-badge ${mode[0] === 'dashboard' ? '' : mode[0]}`;
+    badge.textContent = mode[1];
+    const guideBox = $('#beatGuide');
+    guideBox.classList.remove('mode-gemini', 'mode-both', 'mode-done');
+    if (mode[0] !== 'dashboard') guideBox.classList.add(`mode-${mode[0]}`);
+  }
+
+  function showIncompleteDialog() {
+    const missing = incompleteSteps();
+    $('#missionList').innerHTML = missing.map(step =>
+      `<div class="mission-item"><span><b>${esc(missionLabels[step][0])}</b> · ${esc(missionLabels[step][1])}</span><button type="button" class="btn ghost sm" data-jump="${step}">이동</button></div>`
+    ).join('');
+    $$('[data-jump]', $('#missionList')).forEach(b => b.addEventListener('click', () => {
+      $('#missionDialog').close();
+      go(Number(b.dataset.jump));
+    }));
+    const dialog = $('#missionDialog');
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+  }
+
+  function validateStep(step) {
+    if (step === 1 && !String(state.appName || '').trim()) {
+      toast('내 제품 이름을 입력해 주세요.'); $('#appName').focus(); return false;
+    }
+    if (step === 2 && (state.ethics || []).length < 4) {
+      toast('책임 있는 AI 사용 약속 4개를 모두 체크해 주세요.'); return false;
+    }
+    if (step === 3) {
+      for (const [key, msg] of [
+        ['targetUser','① 사용자를 자신의 말로 입력해 주세요.'],
+        ['problem','② 불편한 점을 자신의 말로 입력해 주세요.'],
+        ['goal','③ 해결 목표를 자신의 말로 입력해 주세요.']
+      ]) {
+        if (!String(state[key] || '').trim()) { toast(msg); $('#' + key).focus(); return false; }
+      }
+    }
+    if (step === 4 && (state.features || []).length < 2) {
+      toast('핵심 기능을 2~3개 선택해 주세요.'); return false;
+    }
+    if (step === 5) {
+      if (!buildPrompt()) { toast('앞 단계(주제·문제·기능) 내용을 먼저 채워 주세요.'); return false; }
+      if (!state.promptReviewed) { toast('P-C-T-F 프롬프트를 읽고 검토 체크를 해 주세요.'); $('#promptReviewed').focus(); return false; }
+    }
+    if (step === 6 && !['buildCheck1','buildCheck2','buildCheck3'].every(k => !!state[k])) {
+      toast('첫 프로토타입 자기점검 3개를 모두 체크해 주세요.'); return false;
+    }
+    if (step === 7) {
+      const missing = ['F','U','S','E'].filter(k => !state.fuse?.[k]);
+      $$('.fuse-card').forEach(c => c.classList.toggle('required-missing', missing.includes(c.dataset.fuse)));
+      if (missing.length) {
+        toast('F-U-S-E 4가지 기준을 모두 선택해 주세요.');
+        $(`.fuse-card[data-fuse="${missing[0]}"] .rate-btn`)?.focus();
+        return false;
+      }
+      if (!state.fuseFocus) {
+        toast('① 가장 먼저 업그레이드할 F-U-S-E 영역을 1개 선택해 주세요.');
+        $('#fuseFocusRow .area-tag')?.focus();
+        return false;
+      }
+      if (!String(state.testProblem || '').trim()) {
+        toast('② 테스트에서 발견한 가장 먼저 고칠 점을 작성해 주세요.');
+        $('#testProblem').focus();
+        return false;
+      }
+      if (!hasMeaningfulTestText(state.testProblem)) {
+        toast('기능 오류가 없다면 사용 방법, 정보 표시, 디자인, AI 윤리 중 더 좋아질 점 1가지를 적어 주세요.');
+        $('#testProblem').focus();
+        return false;
+      }
+    }
+    if (step === 8) {
+      for (const [key, label] of [['fixRequest','3. 수정 요청'], ['finishCriteria','4. 완료 기준']]) {
+        if (!String(state[key] || '').trim()) { toast(`${label}을 작성해 주세요.`); $('#' + key).focus(); return false; }
+      }
+      if (!state.retest) { toast('수정 후 다시 F-U-S-E 확인했는지 체크해 주세요.'); $('#retest').focus(); return false; }
+    }
+    if (step === 9) {
+      if (!state.selectedJob) { toast('PART 1 · 가장 인상 깊었던 신산업 직업을 선택해 주세요.'); return false; }
+      if (!String(state.learned || '').trim()) { toast('PART 2 · 오늘 수업 전체를 통해 새롭게 알게 된 점을 작성해 주세요.'); $('#learned').focus(); return false; }
+      if (!String(state.nextImprove || '').trim()) { toast('PART 3 · 웹앱을 다음에 더 업그레이드하고 싶은 점을 작성해 주세요.'); $('#nextImprove').focus(); return false; }
+    }
+    return true;
+  }
+
+  function problemPlainText() {
+    const u = String(state.targetUser || '').trim();
+    const p = String(state.problem || '').trim();
+    const g = String(state.goal || '').trim();
+    if (!u && !p && !g) return '① 사용자, ② 불편한 점, ③ 해결 목표를 입력하면 문제 정의문이 완성됩니다.';
+    return `우리 제품은 ‘${u || '사용자'}’의 ‘${p || '불편한 점'}’ 문제를 해결해, ‘${g || '해결 목표'}’를 돕는다.`;
+  }
+
+  function problemHtmlText() {
+    const u = String(state.targetUser || '').trim();
+    const p = String(state.problem || '').trim();
+    const g = String(state.goal || '').trim();
+    if (!u && !p && !g) return '① 사용자, ② 불편한 점, ③ 해결 목표를 입력하면 문제 정의문이 완성됩니다.';
+    return `우리 제품은 <span class="hl-chip hl-u">‘${esc(u || '사용자')}’</span>의 <span class="hl-chip hl-p">‘${esc(p || '불편한 점')}’</span> 문제를 해결해, <span class="hl-chip hl-g">‘${esc(g || '해결 목표')}’</span>를 돕는다.`;
+  }
+
+  function buildPrompt() {
+    const features = state.features || [];
+    if (!state.appName && !state.problem && !features.length) return '';
+    const ethics = (state.ethics || []).length
+      ? state.ethics.map(x => '- ' + x).join('\n')
+      : '- 개인정보를 요구하거나 저장하지 않는다.\n- 중요한 정보는 사용자가 직접 확인할 수 있도록 안내한다.';
+    return `[P · Persona]\n너는 ${state.persona || defaultState.persona}야.\n\n[C · Context]\n- 제품 이름: ${state.appName || '나의 웹앱'}\n- 사용자: ${state.targetUser || '중학생'}\n- 해결할 문제: ${state.problem || '생활 속 불편'}\n- 해결 목표: ${state.goal || '사용자가 문제를 쉽고 재미있게 해결하도록 돕기'}\n\n[T · Task]\n다음 핵심 기능을 구현해 줘.\n${features.length ? features.map((x, i) => `${i + 1}. ${x}`).join('\n') : '1. 사용자가 버튼을 눌러 필요한 정보를 확인할 수 있게 한다.\n2. 선택한 항목을 화면에서 분명하게 표시한다.'}\n\n디자인 조건:\n- 대표 색상: ${state.mainColor || '파란색과 하늘색'}\n- 대표 이모지: ${state.appEmoji || '🚀'}\n- 환영 문구: ${state.welcome || '앱의 목적과 사용 방법을 한 문장으로 안내한다.'}\n- 처음 화면에 앱의 목적과 사용 방법을 한 문장으로 안내한다.\n\n구현 조건:\n- 회원가입, 로그인, 결제 기능을 만들지 않는다.\n- 이름, 연락처, 얼굴 사진 등 개인정보를 요구하거나 저장하지 않는다.\n- 외부 API, 데이터베이스, 별도 서버를 사용하지 않는다.\n- 제공된 예시 데이터나 사용자가 브라우저에서 직접 입력한 비개인정보만 사용한다.\n- 모든 버튼과 핵심 기능이 실제로 작동하도록 구현하고 직접 확인한다.\n- 스마트폰과 PC에서 사용할 수 있는 반응형 화면으로 만든다.\n- 오류를 수정할 때는 정상 작동 중인 기존 기능과 디자인을 유지한다.\n\n책임 있는 AI 조건:\n${ethics}${state.extraCondition ? '\n\n추가 조건:\n- ' + state.extraCondition : ''}\n\n[F · Format]\n${state.format || defaultState.format}\n외부 파일이나 설치 과정 없이 브라우저에서 바로 실행할 수 있도록 HTML, CSS, JavaScript를 하나의 파일 안에 완성해 줘.`;
+  }
+
+  function buildFix() {
+    if (!state.testProblem && !state.fixRequest && !state.finishCriteria) return '';
+    const areaPrefix = state.fuseFocus ? `[${state.fuseFocus}] ` : '';
+    return `1. 현재 상태: ${state.currentState || '현재 기본 화면과 핵심 기능이 정상 작동하고 있어.'}\n2. 발견한 문제: ${areaPrefix}${state.testProblem || '테스트에서 더 개선할 부분을 발견했어.'}\n3. 수정 요청: ${state.fixRequest || '발견한 문제가 해결되도록 기능과 화면을 구체적으로 수정해 줘.'}\n4. 완료 기준: ${state.finishCriteria || '수정 후 핵심 기능이 모두 작동하고 기존의 정상 기능과 책임 있는 AI 조건은 그대로 유지되어야 해.'}`;
+  }
+
+  function suggestedHtmlFilename() {
+    const cls = safeName(certificateData.className || '0');
+    const num = safeName(certificateData.number || '0');
+    const nm = safeName(certificateData.name || '이름');
+    const app = safeName(state.appName || '나의웹앱');
+    return `${cls}반-${num}번-${nm}_${app}.html`;
+  }
+
+  function renderSaveCenter() {
+    const count = [saveProgress.pdf, saveProgress.png, saveProgress.html].filter(Boolean).length;
+    $('#saveCenterCounter').textContent = count === 3 ? '🎉 3 / 3 모두 준비 완료!' : `준비 현황 ${count} / 3`;
+    $('#saveCenter').classList.toggle('all-saved', count === 3);
+
+    $('#downloadActivityPdf').classList.toggle('saved', saveProgress.pdf);
+    $('#pdfBtnState').textContent = saveProgress.pdf ? '✓ 저장 완료' : '저장하기 ↓';
+
+    $('#downloadCertificateImage').classList.toggle('saved', saveProgress.png);
+    $('#pngBtnState').textContent = saveProgress.png ? '✓ 저장 완료' : '저장하기 ↓';
+
+    $('#suggestedHtmlName').textContent = suggestedHtmlFilename();
+    $('#padletNoticeBar').innerHTML = count === 3
+      ? '🎉 <strong>3종 결과물이 모두 준비되었어요!</strong> 반별 패들렛의 각 섹션에 업로드한 뒤, 공용 PC는 우측 상단 <strong>[처음부터]</strong>를 눌러 기록을 삭제하세요!'
+      : '📤 <strong>마지막 제출:</strong> 저장한 3개 파일(PDF · PNG · HTML)을 반별 패들렛에 업로드한 뒤, 공용 컴퓨터라면 우측 상단 <strong>[처음부터]</strong>를 눌러 기록을 삭제하세요!';
+  }
+
+  function render() {
+    // STEP 02
+    const ethics = state.ethics || [];
+    $('#ethicsOutput').textContent = ethicsDeclarationText();
+    $('#ethicsOutput').classList.toggle('shield-on', ethics.length === 4);
+    $('#ethicsProgressPill').textContent = ethics.length === 4 ? '🛡️ 안전 약속 4 / 4 확인 완료!' : `안전 약속 확인 ${ethics.length} / 4`;
+    $('#ethicsProgressPill').classList.toggle('ready', ethics.length === 4);
+    $('#readEthics').disabled = ethics.length < 4;
+
+    // STEP 03
+    $('#problemStatement').innerHTML = problemHtmlText();
+
+    // STEP 04
+    const features = state.features || [];
+    const fCount = features.length;
+    $('#featureCountPill').textContent = fCount >= 2 ? `✓ 선택 ${fCount} / 3 완료` : `선택 ${fCount} / 3 (2~3개)`;
+    $('#featureCountPill').classList.toggle('ready', fCount >= 2);
+    $('#miniAppPreview').style.background = colorGradients[state.mainColor] || colorGradients['파란색과 하늘색'];
+    $('#previewEmoji').textContent = state.appEmoji || '🚀';
+    $('#previewAppName').textContent = state.appName || '나의 웹앱';
+    $('#previewWelcome').textContent = state.welcome || '앱의 목적과 사용 방법을 한 문장으로 안내해요!';
+    $('#previewFeatures').innerHTML = features.length
+      ? features.map(f => `<span class="mini-app-pill">${esc(featureShortLabels[f] || f)}</span>`).join('')
+      : '<span class="mini-app-pill">왼쪽에서 핵심 기능을 2~3개 골라 보세요</span>';
+
+    // STEP 05
+    $('#contextPreview').textContent = state.targetUser || state.problem || state.goal
+      ? `사용자: ${state.targetUser || '미정'}\n불편한 점: ${state.problem || '미정'}\n해결 목표: ${state.goal || '미정'}`
+      : 'STEP 03 문제 정의 내용을 먼저 작성해 주세요.';
+    $('#taskPreview').textContent = features.length
+      ? features.map((x, i) => `${i + 1}. ${x}`).join('\n')
+      : 'STEP 04 핵심 기능을 먼저 선택해 주세요.';
+    const prompt = buildPrompt();
+    const po = $('#promptOutput');
+    po.textContent = prompt || '앞 단계의 내용을 채우면 P-C-T-F 프롬프트가 만들어집니다.';
+    po.classList.toggle('empty', !prompt);
+    $('#buildPromptOutput').textContent = prompt || '앞 단계에서 제작 프롬프트를 먼저 완성해 주세요.';
+    const pDone = isStepComplete(5);
+    $('#promptGateBox').classList.toggle('done', pDone);
+    $('#promptGateStatus').textContent = pDone ? '✓ 검토 완료' : '미완료';
+
+    // STEP 06
+    const bCount = ['buildCheck1','buildCheck2','buildCheck3'].filter(k => !!state[k]).length;
+    $('#buildGateBox').classList.toggle('done', bCount === 3);
+    $('#buildGateStatus').textContent = bCount === 3 ? '✓ 3 / 3 점검 완료' : `${bCount} / 3 완료`;
+
+    // STEP 07
+    const fRated = ['F','U','S','E'].filter(k => !!state.fuse?.[k]).length;
+    $('#fuseProgressPill').textContent = fRated === 4 ? '✓ F-U-S-E 4 / 4 평가 완료' : `F-U-S-E 점검 현황 ${fRated} / 4`;
+    $('#fuseProgressPill').classList.toggle('ready', fRated === 4);
+    $$('.fuse-card').forEach(card => {
+      const val = state.fuse?.[card.dataset.fuse];
+      card.classList.remove('rated-good', 'rated-warn', 'rated-bad');
+      if (val === '좋아요') card.classList.add('rated-good');
+      else if (val === '조금 아쉬워요') card.classList.add('rated-warn');
+      else if (val === '고쳐야 해요') card.classList.add('rated-bad');
+    });
+    $$('#fuseFocusRow .area-tag').forEach(btn => {
+      const code = btn.dataset.area[0];
+      const v = state.fuse?.[code];
+      btn.classList.toggle('needs-fix', v === '조금 아쉬워요' || v === '고쳐야 해요');
+    });
+
+    // STEP 08
+    $('#linkedProblemPreview').textContent = state.testProblem
+      ? `${state.fuseFocus ? '[' + state.fuseFocus + '] ' : ''}${state.testProblem}`
+      : 'STEP 07에서 고칠 점을 먼저 작성해 주세요.';
+    const fix = buildFix();
+    const fo = $('#fixOutput');
+    fo.textContent = fix || '수정 요청과 완료 기준을 입력하면 네 문장 수정 프롬프트가 완성됩니다.';
+    fo.classList.toggle('empty', !fix);
+    const fGateDone = !!state.retest;
+    $('#fixGateBox').classList.toggle('done', fGateDone);
+    $('#fixGateStatus').textContent = fGateDone ? '✓ 재검사 완료' : '미완료';
+
+    // Topbar & Sidebar & Split-Nav Sync
+    const percent = Math.round((state.step / 10) * 100);
+    $('#progressFill').style.width = percent + '%';
+    $('#progressText').textContent = state.step === 10 ? '수료 단계 (10/10)' : `${state.step} / 10 단계`;
+    $('#progressStepName').textContent = stepShortNames[state.step] || '';
+
+    const missionsDone = allMissionsComplete();
+    $$('.step-link').forEach(b => {
+      const s = Number(b.dataset.step);
+      const done = s === 10 ? missionsDone : isStepComplete(s);
+      if (s === 10) {
+        b.classList.toggle('locked', !missionsDone);
+        b.setAttribute('aria-disabled', String(!missionsDone));
+        $('.step-num', b).textContent = missionsDone ? '🏅' : '🔒';
+        $('.done-dot', b).textContent = missionsDone ? '✓' : '';
+      } else {
+        $('.done-dot', b).textContent = done ? '✓' : '';
+      }
+    });
+    $$('.split-pill').forEach(b => {
+      const s = Number(b.dataset.step);
+      const done = s === 10 ? missionsDone : isStepComplete(s);
+      b.classList.toggle('done', done);
+      if (s === 10) {
+        b.classList.toggle('locked', !missionsDone);
+        $('.sp-num', b).textContent = missionsDone ? '🏅' : '🔒';
+      } else {
+        $('.sp-num', b).textContent = done ? '✓' : String(s);
+      }
+    });
+
+    renderBeat();
+    renderSummary();
+    if ($('#certificateWrap').classList.contains('show')) renderSaveCenter();
+    save();
+  }
+
+  function renderSummary() {
+    const fuseText = ['F','U','S','E'].map(k => `${k}: ${state.fuse?.[k] || '미점검'}`).join(' · ');
+    const topicSuffix = state.topic && state.topic !== state.appName ? ` · ${state.topic}` : '';
+    const problemFix = state.testProblem
+      ? `<br>집중 개선 (${esc(state.fuseFocus || '영역 미선택')}): ${esc(state.testProblem)}`
+      : '';
+    $('#summarySheet').innerHTML = `
+      <div class="summary-section"><b>제품</b>${esc(state.appEmoji || '🚀')} ${esc(state.appName || '미정')}${esc(topicSuffix)} · ${esc(state.mainColor || '')}</div>
+      <div class="summary-section"><b>문제 정의문</b>${esc(problemPlainText())}</div>
+      <div class="summary-section"><b>핵심 기능</b>${esc((state.features || []).join(' / ') || '미정')}</div>
+      <div class="summary-section"><b>F-U-S-E 테스트</b>${esc(fuseText)}${problemFix}</div>
+      <div class="summary-section"><b>가장 인상 깊었던 신산업 직업</b>${esc(state.selectedJob || '미선택')}${state.selectedJob ? `<div class="job-detail">${esc(jobDetails[state.selectedJob] || '')}</div>` : ''}</div>
+      <div class="summary-section"><b>오늘 수업 전체를 통해 새롭게 알게 된 점</b>${esc(state.learned || '아직 작성하지 않았습니다.')}</div>
+      <div class="summary-section"><b>웹앱(테스트 버전) 향후 업그레이드 계획</b>${esc(state.nextImprove || '아직 작성하지 않았습니다.')}</div>
+    `;
+  }
+
+  /* ===== ACTIVITY PDF (WORD-AWARE KOREAN WRAPPING + GRADE IN FILENAME) ===== */
+  async function downloadActivityPdf() {
+    if (!validateStep(9)) return;
+    if (!certificateData.name) { toast('학생 정보를 입력하고 수료증을 먼저 만들어 주세요.'); return; }
+    const sections = [
+      ['제품 개요', `제품 이름: ${state.appName || '미정'}\n선택 주제: ${state.topic || '자유 주제'}\n대표 색상: ${state.mainColor || '미정'}\n대표 이모지: ${state.appEmoji || '🚀'}\n환영 문구: ${state.welcome || '미작성'}`],
+      ['문제 정의', `${problemPlainText()}\n- 사용자: ${state.targetUser || '미작성'}\n- 불편한 점: ${state.problem || '미작성'}\n- 해결 목표: ${state.goal || '미작성'}`],
+      ['핵심 기능', (state.features || []).map((x, i) => `${i + 1}. ${x}`).join('\n') || '미작성'],
+      ['P-C-T-F 제작 프롬프트', buildPrompt() || '미작성'],
+      ['F-U-S-E 테스트', `${['F','U','S','E'].map(k => `${k}: ${state.fuse?.[k] || '미점검'}`).join(' · ')}\n집중 개선 영역: ${state.fuseFocus || '미선택'}\n가장 먼저 고칠 점: ${state.testProblem || '미작성'}`],
+      ['4문장 수정 프롬프트', buildFix() || '미작성'],
+      ['배움 성찰 및 진로 연결 (LAB NOTE)', `인상 깊었던 신산업 직업: ${state.selectedJob || '미선택'}\n직무 내용: ${jobDetails[state.selectedJob] || '미선택'}\n오늘 수업 전체를 통해 새롭게 알게 된 점: ${state.learned || '미작성'}\n웹앱 향후 업그레이드 계획: ${state.nextImprove || '미작성'}`]
+    ];
+    try {
+      const canvases = await createReportCanvases(sections);
+      const fname = `AI프로덕트랩_활동기록_${safeName(certificateData.school)}_${safeName(certificateData.grade)}학년_${safeName(certificateData.className)}반_${safeName(certificateData.number)}번_${safeName(certificateData.name)}.pdf`;
+      downloadCanvasesAsPdf(canvases, fname);
+      saveProgress.pdf = true;
+      renderSaveCenter();
+      toast('활동 기록 PDF를 저장했어요! (학년·반·번호 포함)');
+    } catch {
+      toast('활동 기록 PDF를 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    }
+  }
+
+  async function createReportCanvases(sections) {
+    const W = 1240, H = 1754, M = 78, BOTTOM = 105, CONTENT = W - M * 2;
+    const fontFamily = '"Malgun Gothic","Noto Sans KR","Apple SD Gothic Neo",sans-serif';
+    const bodyFont = `500 22px ${fontFamily}`;
+    const pages = [];
+    let canvas, ctx, y, pageIndex = 0, beatImage = null, logoLight = null;
+    try { beatImage = await loadBeatImage(); } catch {}
+    try { logoLight = await loadLogoImage('light'); } catch {}
+
+    function fillRound(x, yy, w, h, r, color, stroke) {
+      ctx.fillStyle = color; roundRect(ctx, x, yy, w, h, r); ctx.fill();
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+    }
+    function drawBeat(x, yy, size) {
+      if (!beatImage) return;
+      const sw = beatImage.naturalWidth / 5, sh = beatImage.naturalHeight / 2;
+      ctx.drawImage(beatImage, sw * 4, sh, sw, sh, x, yy, size, size);
+    }
+    function newPage() {
+      canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+      ctx = canvas.getContext('2d'); pageIndex += 1;
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#f9fbff'); bg.addColorStop(.58, '#f2f7ff'); bg.addColorStop(1, '#edfcf9');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(47,111,255,.07)'; ctx.beginPath(); ctx.arc(W - 80, 270, 230, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(87,229,213,.09)'; ctx.beginPath(); ctx.arc(80, H - 170, 250, 0, Math.PI * 2); ctx.fill();
+
+      const head = ctx.createLinearGradient(0, 0, W, 0);
+      head.addColorStop(0, '#0b1f4d'); head.addColorStop(.63, '#153a78'); head.addColorStop(1, '#167f87');
+      ctx.fillStyle = head; ctx.fillRect(0, 0, W, 188);
+      if (logoLight) { ctx.drawImage(logoLight, M, 22, 330, 110); }
+      else { ctx.fillStyle = '#fff'; ctx.font = `800 43px ${fontFamily}`; ctx.fillText('AI 프로덕트 랩', M, 76); }
+      ctx.fillStyle = '#fff'; ctx.font = `800 38px ${fontFamily}`; ctx.fillText('활동 기록 보고서', M + 355, 91);
+      ctx.fillStyle = '#dfe9ff'; ctx.font = `500 20px ${fontFamily}`;
+      ctx.fillText('문제 발견 · 제품 설계 · 제작 · 테스트 · 개선 · 배움 성찰', M, 151);
+      ctx.fillStyle = '#57e5d5'; ctx.fillRect(M, 168, 255, 6);
+      drawBeat(W - 194, 16, 158);
+
+      fillRound(M, 214, CONTENT, 116, 22, 'rgba(255,255,255,.95)', '#c7d9ef');
+      ctx.fillStyle = '#2f6fff'; ctx.font = `800 18px ${fontFamily}`; ctx.fillText('STUDENT', M + 26, 248);
+      ctx.fillStyle = '#17233e'; ctx.font = `800 25px ${fontFamily}`;
+      ctx.fillText(`${certificateData.school} · ${certificateData.grade}학년 ${certificateData.className}반 ${certificateData.number}번 · ${certificateData.name}`, M + 26, 286, CONTENT - 52);
+      ctx.fillStyle = '#52617c'; ctx.font = `600 20px ${fontFamily}`;
+      ctx.fillText(`${state.appEmoji || '🚀'} ${state.appName || '나의 웹앱'}  |  ${state.topic || '자유 주제'}`, M + 26, 316, CONTENT - 52);
+      y = 364;
+      pages.push(canvas);
+    }
+
+    // Word-aware Korean wrapping (breaks at spaces first, only char-splits oversized tokens)
+    function wrap(text, maxWidth, font) {
+      ctx.font = font;
+      const lines = [];
+      for (const para of String(text).split('\n')) {
+        if (!para.trim()) { lines.push(''); continue; }
+        const words = para.split(' ');
+        let line = '';
+        for (const word of words) {
+          const cand = line ? `${line} ${word}` : word;
+          if (ctx.measureText(cand).width <= maxWidth) {
+            line = cand;
+          } else {
+            if (line) { lines.push(line); line = ''; }
+            if (ctx.measureText(word).width <= maxWidth) {
+              line = word;
+            } else {
+              let part = '';
+              for (const ch of word) {
+                if (ctx.measureText(part + ch).width > maxWidth && part) {
+                  lines.push(part); part = ch;
+                } else part += ch;
+              }
+              line = part;
+            }
+          }
+        }
+        if (line) lines.push(line);
+      }
+      return lines.length ? lines : [''];
+    }
+
+    function drawSection(title, body, sectionNo) {
+      const allLines = wrap(body, CONTENT - 64, bodyFont);
+      let offset = 0, part = 1;
+      while (offset < allLines.length) {
+        if (H - BOTTOM - y < 190) newPage();
+        let maxLines = Math.max(1, Math.floor((H - BOTTOM - y - 104) / 34));
+        let end = Math.min(allLines.length, offset + maxLines);
+        // Avoid orphan heading like "[T · Task]" alone at bottom of page
+        if (end < allLines.length && end - offset > 1 && /^\[.+\]$/.test(allLines[end - 1].trim())) {
+          end -= 1;
+        }
+        const chunk = allLines.slice(offset, end);
+        const cardH = 84 + chunk.length * 34;
+        fillRound(M, y, CONTENT, cardH, 22, 'rgba(255,255,255,.97)', '#cfdded');
+        const accent = sectionNo % 2 ? '#2f6fff' : '#0d9488';
+        ctx.fillStyle = accent; roundRect(ctx, M, y, 9, cardH, 5); ctx.fill();
+        ctx.fillStyle = accent; ctx.font = `800 26px ${fontFamily}`;
+        ctx.fillText(part === 1 ? title : `${title} · 계속`, M + 32, y + 42);
+        ctx.fillStyle = '#263653'; ctx.font = bodyFont;
+        let lineY = y + 82;
+        for (const line of chunk) {
+          if (line) ctx.fillText(line, M + 32, lineY);
+          lineY += 34;
+        }
+        y += cardH + 22;
+        offset = end;
+        part += 1;
+      }
+    }
+
+    newPage();
+    sections.forEach((sec, idx) => drawSection(sec[0], sec[1], idx + 1));
+    pages.forEach((page, idx) => {
+      const p = page.getContext('2d');
+      p.fillStyle = '#0b1f4d'; p.font = `700 17px ${fontFamily}`; p.fillText('AI PRODUCT LAB · 해봄EDU', M, H - 48);
+      p.textAlign = 'right'; p.fillStyle = '#61708b'; p.font = `600 17px ${fontFamily}`;
+      p.fillText(`${idx + 1} / ${pages.length}`, W - M, H - 48);
+      p.textAlign = 'left';
+    });
+    return pages;
+  }
+
+  /* ===== CERTIFICATE AUDIO & GENERATION (FIXED DATE-SEAL GAP + TRY/CATCH + GRADE FILENAME) ===== */
+  function stopCertificateReading() {
+    certificatePlaybackId += 1;
+    certificateAudio.onended = null; certificateAudio.onerror = null;
+    certificateAudio.pause(); certificateAudio.currentTime = 0;
+    $('#certificate').classList.remove('reading');
+    $('#readCertificate').textContent = '🔊 비트가 수료증 읽어주기';
+    $('#certAudioStatus').textContent = '버튼을 누르면 비트가 수료 내용을 읽어 줍니다.';
+  }
+
+  function playCertificateReading() {
+    if (!$('#certificateWrap').classList.contains('show') && !makeCertificate()) return;
+    stopCertificateReading();
+    const playbackId = ++certificatePlaybackId;
+    let settled = false;
+    $('#certificate').classList.add('reading');
+    $('#readCertificate').textContent = '■ 음성 멈추기';
+    $('#certAudioStatus').textContent = '비트가 수료증을 읽고 있어요.';
+    const finish = () => {
+      if (settled || playbackId !== certificatePlaybackId) return;
+      settled = true;
+      certificateAudio.onended = null; certificateAudio.onerror = null;
+      $('#certificate').classList.remove('reading');
+      $('#readCertificate').textContent = '🔊 비트가 수료증 읽어주기';
+      $('#certAudioStatus').textContent = '낭독이 끝났습니다. 다시 들을 수 있어요.';
+    };
+    const fail = () => {
+      if (settled || playbackId !== certificatePlaybackId) return;
+      toast('수료증 음성을 재생하지 못했습니다.');
+      finish();
+    };
+    certificateAudio.onended = finish; certificateAudio.onerror = fail;
+    certificateAudio.currentTime = 0;
+    const playback = certificateAudio.play();
+    if (playback && typeof playback.catch === 'function') playback.catch(fail);
+  }
+
+  function makeCertificate() {
+    if (!allMissionsComplete()) { showIncompleteDialog(); return false; }
+    stopCertificateReading();
+    const fields = [
+      ['certSchool','school','학교명'], ['certName','name','이름'],
+      ['certGrade','grade','학년'], ['certClass','className','반'], ['certNumber','number','번호']
+    ];
+    for (const [id, key, label] of fields) {
+      const value = $('#' + id).value.trim();
+      if (!value) { toast(`${label}을 입력해 주세요.`); $('#' + id).focus(); return false; }
+      certificateData[key] = value;
+    }
+    certificateData.date = new Date().toLocaleDateString('ko-KR', { year:'numeric', month:'long', day:'numeric' });
+    $('#certRecipient').textContent = `${certificateData.school} ${certificateData.grade}학년 ${certificateData.className}반 ${certificateData.number}번 ${certificateData.name}`;
+    $('#certProject').textContent = `「${state.appName}」 AI 웹앱 프로토타입`;
+    $('#certDate').textContent = certificateData.date;
+    $('#certificateWrap').classList.add('show');
+    renderSaveCenter();
+    render();
+    $('#saveCenter').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('수료증이 완성되었어요! 상단 저장 센터에서 결과물 3종을 꼭 저장하세요 🎉');
+    return true;
+  }
+
+  async function downloadCertificateImage() {
+    if (!certificateData.name && !makeCertificate()) return;
+    try {
+      const canvas = await createCertificateCanvas();
+      canvas.toBlob(blob => {
+        if (!blob) { toast('수료증 이미지를 만들지 못했습니다.'); return; }
+        const fname = `AI프로덕트랩_수료증_${safeName(certificateData.school)}_${safeName(certificateData.grade)}학년_${safeName(certificateData.className)}반_${safeName(certificateData.number)}번_${safeName(certificateData.name)}.png`;
+        downloadBlob(blob, fname);
+        saveProgress.png = true;
+        renderSaveCenter();
+        toast('수료증 PNG 이미지를 저장했어요! (학년·반·번호 포함)');
+      }, 'image/png');
+    } catch {
+      toast('수료증 이미지를 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    }
+  }
+
+  function loadBeatImage() {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => {
+        const fb = new Image();
+        fb.onload = () => resolve(fb);
+        fb.onerror = reject;
+        fb.src = 'assets/beat-growth-sprite-v1.png';
+      };
+      img.src = 'assets/beat-growth-sprite-v1.webp';
+    });
+  }
+  function loadLogoImage(variant = 'dark') {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = `assets/ai-product-lab-logo-${variant}.png`;
+    });
+  }
+
+  async function createCertificateCanvas() {
+    const c = document.createElement('canvas'); c.width = 1754; c.height = 1240;
+    const x = c.getContext('2d');
+    const bg = x.createLinearGradient(0, 0, c.width, c.height);
+    bg.addColorStop(0, '#fbfdff'); bg.addColorStop(.55, '#f3f7ff'); bg.addColorStop(1, '#effdfa');
+    x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
+
+    const border = x.createLinearGradient(42, 0, c.width - 42, 0);
+    border.addColorStop(0, '#2f6fff'); border.addColorStop(.5, '#70a9ff'); border.addColorStop(1, '#57e5d5');
+    x.strokeStyle = border; x.lineWidth = 18; x.strokeRect(42, 42, c.width - 84, c.height - 84);
+    x.strokeStyle = '#9ddfe1'; x.lineWidth = 4; x.strokeRect(68, 68, c.width - 136, c.height - 136);
+
+    let logoDark = null;
+    try { logoDark = await loadLogoImage('dark'); } catch {}
+    x.textAlign = 'center';
+    if (logoDark) { x.drawImage(logoDark, 470, 114, 500, 167); }
+    else { x.fillStyle = '#0b1f4d'; x.font = '800 60px serif'; x.fillText('AI 프로덕트 랩', 720, 232); }
+    x.fillStyle = '#0b1f4d'; x.font = '800 72px serif'; x.fillText('수료증', 1125, 242);
+    x.fillStyle = '#6681ad'; x.font = '500 23px sans-serif'; x.fillText('CERTIFICATE OF COMPLETION', 877, 326);
+
+    const recipient = `${certificateData.school} ${certificateData.grade}학년 ${certificateData.className}반 ${certificateData.number}번 ${certificateData.name}`;
+    x.fillStyle = '#18233d'; x.font = `800 ${recipient.length > 25 ? 38 : 46}px serif`;
+    x.fillText(recipient, 877, 448, 1020);
+    x.strokeStyle = '#75b8df'; x.lineWidth = 3; x.beginPath(); x.moveTo(370, 478); x.lineTo(1384, 478); x.stroke();
+
+    const certLines = [
+      '위 학생은 AI 프로덕트 랩에서 생활 속 문제를 발견하고,',
+      '책임 있는 AI 활용 원칙을 바탕으로',
+      'P-C-T-F 프롬프트 설계와 웹앱 프로토타입 제작,',
+      'F-U-S-E 테스트와 개선 과정을 성실히 수행하였으므로',
+      '이 수료증을 수여합니다.'
+    ];
+    x.fillStyle = '#3f4658';
+    certLines.forEach((line, i) => {
+      x.font = i === 4 ? '700 31px sans-serif' : '500 29px sans-serif';
+      x.fillText(line, 877, 560 + i * 52);
+    });
+
+    x.fillStyle = '#dff7f7'; roundRect(x, 510, 816, 734, 68, 34); x.fill();
+    x.strokeStyle = '#b9dce9'; x.lineWidth = 2; x.stroke();
+    x.fillStyle = '#214979';
+    const projectTitle = `「${state.appName}」 AI 웹앱 프로토타입`;
+    x.font = `800 ${projectTitle.length > 25 ? 23 : 27}px sans-serif`;
+    x.fillText(projectTitle, 877, 860, 680);
+
+    // Date comfortably above footer & seal (zero overlap!)
+    x.fillStyle = '#566987'; x.font = '500 26px sans-serif'; x.fillText(certificateData.date, 877, 954);
+    x.fillStyle = '#0b1f4d'; x.font = '800 34px sans-serif'; x.fillText('AI 프로덕트 랩', 790, 1068);
+    x.strokeStyle = '#2f6fff'; x.lineWidth = 5; x.beginPath(); x.arc(1035, 1055, 62, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#16866f'; x.font = '800 17px sans-serif'; x.fillText('AI PRODUCT', 1035, 1050); x.fillText('LAB', 1035, 1074);
+
+    try {
+      const sprite = await loadBeatImage();
+      const sw = sprite.naturalWidth / 5, sh = sprite.naturalHeight / 2;
+      x.drawImage(sprite, sw * 4, sh, sw, sh, 1270, 850, 300, 300);
+    } catch {}
+    return c;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+  }
+
+  function downloadCanvasesAsPdf(canvases, filename) {
+    const enc = new TextEncoder(), objects = [], pageIds = [];
+    const ascii = s => enc.encode(s);
+    const join = parts => {
+      const len = parts.reduce((n, p) => n + p.length, 0), out = new Uint8Array(len);
+      let at = 0; for (const p of parts) { out.set(p, at); at += p.length; }
+      return out;
+    };
+    objects[1] = ascii('<< /Type /Catalog /Pages 2 0 R >>');
+    canvases.forEach((canvas, i) => {
+      const pageId = 3 + i * 3, imageId = pageId + 1, contentId = pageId + 2;
+      pageIds.push(pageId);
+      const landscape = canvas.width > canvas.height;
+      const pageW = landscape ? 841.89 : 595.28, pageH = landscape ? 595.28 : 841.89;
+      const b64 = canvas.toDataURL('image/jpeg', .94).split(',')[1];
+      const raw = atob(b64), img = new Uint8Array(raw.length);
+      for (let j = 0; j < raw.length; j++) img[j] = raw.charCodeAt(j);
+      objects[pageId] = ascii(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+      objects[imageId] = join([ascii(`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`), img, ascii('\nendstream')]);
+      const content = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im0 Do Q`;
+      objects[contentId] = ascii(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    });
+    objects[2] = ascii(`<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`);
+    const chunks = [ascii('%PDF-1.4\n')], offsets = [0];
+    let total = chunks[0].length;
+    for (let id = 1; id < objects.length; id++) {
+      offsets[id] = total;
+      const obj = join([ascii(`${id} 0 obj\n`), objects[id], ascii('\nendobj\n')]);
+      chunks.push(obj); total += obj.length;
+    }
+    const xref = total;
+    let table = `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+    for (let id = 1; id < objects.length; id++) table += `${String(offsets[id]).padStart(10, '0')} 00000 n \n`;
+    chunks.push(ascii(`${table}trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`));
+    downloadBlob(new Blob(chunks, { type: 'application/pdf' }), filename);
+  }
+
+  function downloadBlob(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1200);
+  }
+
+  function safeName(s) { return String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30); }
+
+  async function copyText(text, msg) {
+    if (!text) { toast('먼저 내용을 작성해 주세요.'); return false; }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(msg); return true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+      toast(msg); return true;
+    }
+  }
+
+  function touch() {
+    $('#saveState').textContent = '저장 중…';
+    clearTimeout(window._st);
+    window._st = setTimeout(() => { $('#saveState').textContent = '자동 저장됨'; }, 450);
+  }
+  function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
+  function load() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; } }
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+  applyUrlPrefill();
+  syncFields();
+  updateExamplePlaceholders();
+  go(Math.min(10, Number(state.step) || 1));
+  render();
+})();
+</script>
+</body>
+</html>
