@@ -290,16 +290,12 @@
       background:var(--tc-accent,#2f6fff);color:#fff;font-size:11px;font-weight:900;
       padding:2px 9px;border-radius:99px;
     }
-    .topic-card[data-topic="직접 만들기"]{
-      --tc-bg:linear-gradient(135deg,#e6fcf7,#eef4ff);--tc-bd:#5fd7c8;--tc-accent:#0d9488;--tc-ring:rgba(13,148,136,.22);
-      border-style:dashed;
-    }
-    .topic-card[data-topic="직접 만들기"].selected{border-style:solid}
-    .topic-card[data-topic="급식ON"]{--tc-bg:linear-gradient(135deg,#fff4e8,#fffaf4);--tc-bd:#fdba74;--tc-accent:#ea580c;--tc-ring:rgba(234,88,12,.2)}
-    .topic-card[data-topic="준비물 Check"]{--tc-bg:linear-gradient(135deg,#ebf4ff,#f5f9ff);--tc-bd:#93c5fd;--tc-accent:#2563eb;--tc-ring:rgba(37,99,235,.2)}
-    .topic-card[data-topic="Study Timer"]{--tc-bg:linear-gradient(135deg,#f3edff,#faf7ff);--tc-bd:#c4b5fd;--tc-accent:#7c3aed;--tc-ring:rgba(124,58,237,.2)}
-    .topic-card[data-topic="책 Pick"]{--tc-bg:linear-gradient(135deg,#e8fbf1,#f4fdf8);--tc-bd:#86efac;--tc-accent:#059669;--tc-ring:rgba(5,150,105,.2)}
-    .topic-card[data-topic="오늘 뭐 하지?"]{--tc-bg:linear-gradient(135deg,#fef9dc,#fffdf2);--tc-bd:#fcd34d;--tc-accent:#d97706;--tc-ring:rgba(217,119,6,.2)}
+    .topic-card[data-topic="직접 만들기"]{--tc-bg:linear-gradient(135deg,#fff0f6,#fff8fb);--tc-bd:#f9a8d4;--tc-accent:#db2777;--tc-ring:rgba(219,39,119,.22)}
+    .topic-card[data-topic="급식ON"]{--tc-bg:linear-gradient(135deg,#fff2e8,#fff9f4);--tc-bd:#fb923c;--tc-accent:#ea580c;--tc-ring:rgba(234,88,12,.22)}
+    .topic-card[data-topic="오늘 뭐 하지?"]{--tc-bg:linear-gradient(135deg,#fefce0,#fffff4);--tc-bd:#facc15;--tc-accent:#ca8a04;--tc-ring:rgba(202,138,4,.22)}
+    .topic-card[data-topic="책 Pick"]{--tc-bg:linear-gradient(135deg,#e9fbf0,#f5fdf8);--tc-bd:#4ade80;--tc-accent:#16a34a;--tc-ring:rgba(22,163,74,.22)}
+    .topic-card[data-topic="준비물 Check"]{--tc-bg:linear-gradient(135deg,#e8f3ff,#f5f9ff);--tc-bd:#60a5fa;--tc-accent:#2563eb;--tc-ring:rgba(37,99,235,.22)}
+    .topic-card[data-topic="Study Timer"]{--tc-bg:linear-gradient(135deg,#f3ecff,#faf7ff);--tc-bd:#c084fc;--tc-accent:#7c3aed;--tc-ring:rgba(124,58,237,.22)}
     .topic-head{display:flex;align-items:center;gap:10px}
     .topic-emoji{
       width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.95);
@@ -405,6 +401,11 @@
       border:2px solid #10b981;background:linear-gradient(135deg,#ecfdf5,#eff6ff);
       box-shadow:0 8px 22px rgba(16,185,129,.15);
     }
+    .ethics-listen-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+    .ethics-next-hint{
+      font-size:13px;font-weight:700;color:#1e40af;background:#eff6ff;
+      border:1px solid #bfdbfe;border-radius:10px;padding:6px 11px;line-height:1.4;
+    }
     .speech-panel{
       display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;
       margin:14px 0;padding:12px 14px;border:2px solid #5eead4;border-radius:16px;
@@ -443,12 +444,20 @@
 
     .swatch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}
     .swatch-btn{
-      border:1.5px solid #d3dfef;background:#fff;border-radius:12px;padding:8px 10px;
-      display:flex;align-items:center;gap:8px;text-align:left;font-size:12.5px;font-weight:800;color:var(--navy);
+      border:2px solid #d3dfef;background:#fff;border-radius:12px;padding:8px 10px;
+      display:flex;align-items:center;gap:8px;text-align:left;font-size:12.5px;font-weight:850;color:var(--navy);
       transition:all .15s ease;
     }
-    .swatch-btn:hover{border-color:#93c5fd;transform:translateY(-1px)}
-    .swatch-btn.selected{border-color:var(--blue);background:#edf4ff;box-shadow:0 0 0 2px rgba(47,111,255,.18)}
+    .swatch-btn:hover{border-color:var(--sw-bd,#93c5fd);transform:translateY(-1px)}
+    .swatch-btn.selected{
+      border-color:var(--sw-bd,var(--blue));background:var(--sw-bg,#edf4ff);color:var(--sw-tx,var(--navy));
+      box-shadow:0 0 0 2.5px var(--sw-ring,rgba(47,111,255,.18));
+    }
+    .swatch-btn[data-color="파란색과 하늘색"]{--sw-bd:#2563eb;--sw-bg:#e0f2fe;--sw-tx:#1e3a8a;--sw-ring:rgba(37,99,235,.22)}
+    .swatch-btn[data-color="초록색과 노란색"]{--sw-bd:#059669;--sw-bg:#fef9c3;--sw-tx:#065f46;--sw-ring:rgba(5,150,105,.22)}
+    .swatch-btn[data-color="보라색과 분홍색"]{--sw-bd:#7c3aed;--sw-bg:#fce7f3;--sw-tx:#581c87;--sw-ring:rgba(124,58,237,.22)}
+    .swatch-btn[data-color="주황색과 남색"]{--sw-bd:#1e3a8a;--sw-bg:#ffedd5;--sw-tx:#1e3a8a;--sw-ring:rgba(30,58,138,.22)}
+    .swatch-btn[data-color="검정색과 흰색의 고대비"]{--sw-bd:#111827;--sw-bg:#f1f5f9;--sw-tx:#111827;--sw-ring:rgba(17,24,39,.22)}
     .swatch-dots{display:flex;flex-shrink:0}
     .swatch-dot{width:16px;height:16px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
     .swatch-dot+.swatch-dot{margin-left:-5px}
@@ -1057,7 +1066,10 @@
         <div class="field" style="margin-top:16px">
           <div class="label">🛡️ 윤리적이고 책임 있는 AI 사용 선언</div>
           <div class="ethics-box" id="ethicsOutput">위 약속 네 가지를 모두 체크하면 안전 보호막과 선언문이 완성됩니다.</div>
-          <div class="btn-row"><button class="btn ghost sm" id="readEthics" type="button" disabled>🔊 선언문 미리 듣기</button></div>
+          <div class="ethics-listen-row">
+            <button class="btn ghost sm" id="readEthics" type="button" disabled>🔊 선언문 미리 듣기</button>
+            <span class="ethics-next-hint">💡 아래 <strong>[선언 듣고 STEP 03으로 이동]</strong> 버튼을 누르면 선언문 듣기가 끝난 뒤 자동으로 다음 단계로 넘어가요!</span>
+          </div>
         </div>
 
         <audio id="ethicsAudio" preload="auto" src="assets/beat-ai-declaration-v1.mp3" hidden></audio>
@@ -1352,11 +1364,11 @@
         <div class="wait-tip"><span>⏳</span><span>AI가 코드를 만드는 동안 조금 걸릴 수 있어요. <strong>같은 프롬프트를 여러 번 보내지 말고</strong> 잠시 기다려 주세요!</span></div>
 
         <div class="gate-box" id="buildGateBox">
-          <div class="gate-head"><span>✅ 첫 프로토타입 자기점검 (모두 체크해야 다음 단계 이동)</span><span id="buildGateStatus">0 / 3 완료</span></div>
+          <div class="gate-head"><span>✅ 첫 프로토타입 자기점검 (3개 모두 필수 체크 <span class="required">*</span>)</span><span id="buildGateStatus">0 / 3 완료</span></div>
           <div class="choice-list">
-            <label class="choice"><input type="checkbox" id="buildCheck1"><span><b>1. 화면이 만들어졌어요.</b><small>제목, 안내 문구, 버튼이나 입력 영역이 보입니다.</small></span></label>
-            <label class="choice"><input type="checkbox" id="buildCheck2"><span><b>2. 버튼을 직접 눌러 보았어요.</b><small>눈으로만 보지 않고 핵심 기능을 클릭·입력해 보았습니다.</small></span></label>
-            <label class="choice"><input type="checkbox" id="buildCheck3"><span><b>3. 첫 결과를 그대로 유지하고 있어요.</b><small>새 채팅을 열지 않고 이 대화창에서 테스트·수정으로 이어갑니다.</small></span></label>
+            <label class="choice"><input type="checkbox" id="buildCheck1" required aria-required="true"><span><b>1. 화면이 만들어졌어요. <span class="required">*</span></b><small>제목, 안내 문구, 버튼이나 입력 영역이 보입니다.</small></span></label>
+            <label class="choice"><input type="checkbox" id="buildCheck2" required aria-required="true"><span><b>2. 버튼을 직접 눌러 보았어요. <span class="required">*</span></b><small>눈으로만 보지 않고 핵심 기능을 클릭·입력해 보았습니다.</small></span></label>
+            <label class="choice"><input type="checkbox" id="buildCheck3" required aria-required="true"><span><b>3. 첫 결과를 그대로 유지하고 있어요. <span class="required">*</span></b><small>새 채팅을 열지 않고 이 대화창에서 테스트·수정으로 이어갑니다.</small></span></label>
           </div>
         </div>
 
@@ -2006,9 +2018,19 @@
       $('#promptReviewed').focus();
       return;
     }
+    if (target >= 7 && target <= 9 && !isStepComplete(6)) {
+      go(6);
+      validateStep(6);
+      return;
+    }
     if (target >= 8 && target <= 9 && !isStepComplete(7)) {
       go(7);
       validateStep(7);
+      return;
+    }
+    if (target === 9 && !isStepComplete(8)) {
+      go(8);
+      validateStep(8);
       return;
     }
     if (target === 10 && !allMissionsComplete()) {
