@@ -895,8 +895,61 @@
       .beat-sprite,.beat-sprite.level-up{animation:none!important}
       .step-panel{animation:none}
     }
+    /* ===== 해봄EDU 공통 푸터 + 패밀리 사이트 드롭업 ===== */
+    .haebom-footer{
+      margin-top:auto;padding:18px clamp(14px,3vw,36px) 22px;
+      border-top:1px solid var(--line);background:#f8faff;color:#475569;
+    }
+    .hb-inner{
+      max-width:1020px;margin:0 auto;
+      display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    }
+    .hb-left{min-width:0;flex:1 1 320px;text-align:left}
+    .hb-brand-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+    .hb-logo{
+      font-size:19px;line-height:1;letter-spacing:-.04em;color:#1d2939;
+      display:inline-flex;align-items:baseline;gap:2px;
+    }
+    .hb-logo strong{font-weight:900}
+    .hb-logo span{font-weight:300;letter-spacing:.01em;color:#334155}
+    .hb-div{width:2px;height:15px;background:#86d5c4;border-radius:2px;display:inline-block}
+    .hb-slogan{font-size:12.6px;font-weight:850;color:#1f3b4d;letter-spacing:-.02em}
+    .hb-copy{margin:0;font-size:11.6px;line-height:1.6;color:#64748b;font-weight:500}
+    .hb-copy strong{display:block;margin:2px 0 0;font-weight:800;color:#334155;white-space:nowrap}
+    .hb-family{position:relative;flex-shrink:0}
+    .hb-family-btn{
+      min-width:192px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding:10px 15px;border:1px solid #dfe4ec;border-radius:9px;
+      background:#edf0f5;color:#334155;font-size:13px;font-weight:700;
+      transition:background .14s ease,border-color .14s ease;
+    }
+    .hb-family-btn:hover{background:#e3e8f0;border-color:#cbd5e1}
+    .hb-family-arrow{font-size:10px;color:#64748b;transition:transform .18s ease}
+    .hb-family.open .hb-family-arrow{transform:rotate(180deg)}
+    .hb-family-menu{
+      display:none;position:absolute;right:0;bottom:calc(100% + 6px);min-width:210px;
+      background:#f1f3f8;border:1px solid #d8dee9;border-radius:10px;padding:8px 0;
+      box-shadow:0 12px 28px rgba(15,35,84,.16);z-index:60;
+    }
+    .hb-family.open .hb-family-menu{display:block}
+    .hb-family-item{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:9px 16px;font-size:13px;font-weight:650;color:#1f2937;text-decoration:none;
+      transition:background .12s ease;
+    }
+    .hb-family-item:hover{background:#e5e9f2;text-decoration:underline;text-underline-offset:3px}
+    .hb-family-item .hb-now{
+      font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px;
+      background:#eff6ff;color:#1d4ed8;text-decoration:none!important;
+    }
+    @media(max-width:600px){
+      .hb-inner{flex-direction:column;align-items:stretch}
+      .hb-left{text-align:center}.hb-brand-row{justify-content:center}
+      .hb-family-btn{width:100%}.hb-family-menu{left:0;right:0}
+    }
+
     @media print{
-      .sidebar,.split-nav,.topbar,.panel-nav,.btn-row,.callout,.toast,.save-center{display:none!important}
+      .sidebar,.split-nav,.topbar,.panel-nav,.btn-row,.callout,.toast,.save-center,.haebom-footer{display:none!important}
       .app{display:block}.workspace{padding:0;max-width:none}
       .step-panel{display:none!important}#step-9{display:block!important}
       body{background:#fff}
@@ -1700,6 +1753,29 @@
         <div class="panel-nav"><button class="btn ghost prev" type="button">← LAB NOTE로 돌아가기</button><span></span></div>
       </section>
     </div>
+
+    <footer class="haebom-footer" aria-label="해봄EDU 저작권 및 패밀리 사이트">
+      <div class="hb-inner">
+        <div class="hb-left">
+          <div class="hb-brand-row">
+            <span class="hb-logo"><strong>해봄</strong><span>EDU</span></span>
+            <span class="hb-div" aria-hidden="true"></span>
+            <span class="hb-slogan">보고·그리고·들으며 스스로 탐구하는 멀티모달 AI·SW 교육콘텐츠</span>
+          </div>
+          <p class="hb-copy">
+            본 「AI 프로덕트 랩」 웹 앱의 디자인·구성과 교육용 콘텐츠 저작권은 해봄EDU에 있습니다.
+            <strong>(무단 복제 상업적 재배포 금지)</strong>
+          </p>
+        </div>
+        <div class="hb-family" id="hbFamily">
+          <div class="hb-family-menu" id="hbFamilyMenu" role="menu" aria-label="해봄EDU 콘텐츠 서비스 목록"></div>
+          <button type="button" class="hb-family-btn" id="hbFamilyBtn" aria-expanded="false" aria-haspopup="true">
+            <span>해봄EDU 콘텐츠 서비스</span>
+            <span class="hb-family-arrow" aria-hidden="true">▼</span>
+          </button>
+        </div>
+      </div>
+    </footer>
   </main>
 </div>
 
@@ -2915,6 +2991,31 @@
   updateExamplePlaceholders();
   go(Math.min(10, Number(state.step) || 1));
   render();
+
+  // 해봄EDU 패밀리 사이트 드롭업 메뉴
+  const HAEBOM_SERVICES = [
+    { name: '해봄EDU 블로그', url: 'https://blog.naver.com/playhaebom' },
+    { name: '그려봄 AR', url: 'https://haebom-story-ar.playhaebom.chatgpt.site/' },
+    { name: 'Dr.프롬프트', url: 'https://dr-prompt-haebom.netlify.app/' },
+    { name: 'AI 프로덕트 랩', url: 'https://playhaebom.github.io/ai-product-lab/', current: true },
+    { name: 'AI 인디게임 디렉터 랩', url: 'https://playhaebom.github.io/ai-game-director-lab/' }
+  ];
+  const hbWrap = $('#hbFamily'), hbBtn = $('#hbFamilyBtn'), hbMenu = $('#hbFamilyMenu');
+  if (hbWrap && hbBtn && hbMenu) {
+    hbMenu.innerHTML = HAEBOM_SERVICES.map(s => `
+      <a class="hb-family-item" href="${s.url}" target="_blank" rel="noopener noreferrer" role="menuitem">
+        <span>${s.name}</span>${s.current ? '<span class="hb-now">현재</span>' : ''}
+      </a>
+    `).join('');
+    const closeHb = () => { hbWrap.classList.remove('open'); hbBtn.setAttribute('aria-expanded', 'false'); };
+    hbBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = hbWrap.classList.toggle('open');
+      hbBtn.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', e => { if (!hbWrap.contains(e.target)) closeHb(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHb(); });
+  }
 })();
 </script>
 </body>
